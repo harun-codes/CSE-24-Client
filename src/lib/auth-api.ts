@@ -127,7 +127,7 @@ async function send<T>(
 
   const timer = setTimeout(
     () => controller.abort(),
-    25000
+    method === "GET" && !secured ? 90000 : 25000
   );
 
   let response: Response;

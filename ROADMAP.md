@@ -22,7 +22,7 @@ The batch number tracks development order. Release scope follows feature accepta
 - [ ] 18 Personal topic progress and GPA/CGPA calculator using verified HSTU grading rules.
 - [ ] 19 Analytics, course and monthly charts, download counts, activity log and admin settings.
 - [ ] 20 Mobile and desktop QA, keyboard accessibility, dark/light, Bengali content, loading/empty/error/404, dialogs, toasts, motion. Audit role access, private files, CORS, throttling, secrets, backups, restore and sharing permissions.
-- [ ] 21 Production deployment, GitHub remotes, hosting, database, storage, HTTPS, monitoring, smoke tests and student feedback.
+- [~] 21 Production deployment, GitHub remotes, hosting, database, storage, HTTPS, monitoring, smoke tests and student feedback.
 - [ ] 22 Installable PWA, selected offline content, opt-in push and email, full PDF search, AI with permission checks and file/page references, Bangla explanations, summaries, MCQs, repeated topics and study plans.
 
 For each batch record changed paths, environment keys without values, API checks, browser results, known issues and separate client/server commits. Never count mock data as live functionality.
@@ -59,7 +59,77 @@ For each batch record changed paths, environment keys without values, API checks
 - [ ] Database backup and restore
 - [ ] Final student and admin acceptance
 
+
+
+## Batch 21 — Production Deployment
+
+### Phase 21.1 — Preparation
+
+- [x] Separate GitHub repositories
+- [x] Production Docker configuration
+- [x] QPDF installation configuration
+- [x] Frontend API rewrite
+- [x] Production environment configuration
+
+### Phase 21.2 — Deployment
+
+- [x] Vercel deployment
+- [x] Render deployment
+- [x] MongoDB Atlas connectivity
+- [x] HTTPS
+- [x] Google OAuth configuration
+- [x] Google Drive integration
+- [x] Admin PDF upload
+- [x] Student PDF reading
+- [x] Student PDF download
+- [x] Real-time notifications
+- [x] Mobile testing reported by owner
+
+### Phase 21.3 — Production Verification
+
+- [~] Cold start handling
+- [~] Homepage content update
+- [~] Network error handling
+- [~] API timeout optimization
+- [~] Production monitoring script
+
+### Remaining checks
+
+- [ ] Production cold start verification
+- [ ] Live Google authentication verification
+- [ ] Permission test suite
+- [ ] Private Drive sharing verification
+- [ ] Production proxy throttling verification
+- [ ] Database backup and restore test
+- [ ] Student feedback
+- [ ] Final acceptance
+
+### Changed files
+
+Client
+
+- src/app/page.tsx
+- src/lib/auth-api.ts
+- ROADMAP.md
+
+Server
+
+- tests/live.mjs
+
+### Environment
+
+No new production environment variables.
+
+### Production URLs
+
+Frontend
+
+https://studymate-cse24.vercel.app
+
+Backend
+
+https://studymate-cse24-api.onrender.com
+
 ### Next batch
 
-Batch 21 — Production deployment
-
+Batch 22 — PWA and AI features

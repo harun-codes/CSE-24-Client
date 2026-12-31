@@ -111,7 +111,7 @@ const faq = [
   ],
   [
     "Where are the lecture files?",
-    "The course catalogue is live. File uploads and the private library are coming in a later update.",
+    "Once approved, sign in and open Study materials in your dashboard. Choose a course and folder to read or download a PDF.",
   ],
 ];
 
@@ -177,21 +177,30 @@ export default function Home() {
   const modal =
     useRef<HTMLDialogElement>(null);
 
-  // Theme and Session
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => {
     let active = true;
 
+    const timer = window.setTimeout(() => {
+      if (active) {
+        setSlow(true);
+      }
+    }, 5000);
+
     function refresh() {
-      setDark(
-        localStorage.getItem("sm-theme") ===
-          "dark"
-      );
+      try {
+        setDark(
+          localStorage.getItem("sm-theme") === "dark"
+        );
+      } catch {
+        // Browser storage may be disabled.
+      }
 
       api<Session>("/auth/get-session")
-        .then((s) => {
+        .then((data) => {
           if (active) {
-            setSession(s);
+            setSession(data);
           }
         })
         .catch(() => {
@@ -201,32 +210,25 @@ export default function Home() {
         });
     }
 
+    function restored(e: PageTransitionEvent) {
+      if (e.persisted) {
+        refresh();
+      }
+    }
+
     refresh();
 
     window.addEventListener(
       "pageshow",
-      refresh
+      restored
     );
 
-    return () => {
-      active = false;
-
-      window.removeEventListener(
-        "pageshow",
-        refresh
-      );
-    };
-  }, []);
-
-  // Load Courses
-
-  useEffect(() => {
-    let active = true;
-
-    api<{
-      courses: Course[];
-    }>("/courses")
+    api<{ courses: Course[] }>("/courses")
       .then((data) => {
+        if (!Array.isArray(data?.courses)) {
+          throw Error("Invalid catalogue");
+        }
+
         if (active) {
           setCourses(data.courses);
         }
@@ -235,10 +237,20 @@ export default function Home() {
         if (active) {
           setFailed(true);
         }
+      })
+      .finally(() => {
+        window.clearTimeout(timer);
       });
 
     return () => {
       active = false;
+
+      window.clearTimeout(timer);
+
+      window.removeEventListener(
+        "pageshow",
+        restored
+      );
     };
   }, [attempt]);
 
@@ -472,7 +484,7 @@ export default function Home() {
           </h1>
 
           <p className={`${mutedText} mb-[21px] max-w-[min(400px,48%)] text-[16px] phone:max-w-full phone:text-[14px]`}>
-            Explore your courses, credits and weekly class hours.
+            Browse courses, find lecture PDFs and keep track of assignments and exams.
           </p>
 
           <a
@@ -566,12 +578,12 @@ export default function Home() {
 
           {failed ? (
             <p role="alert">
-              Could not load courses.{" "}
+              Courses are unavailable. Check your connection or try again shortly.{" "}
 
               <button
                 className={callToAction}
                 onClick={() => {
-                  setFailed(false);
+                  setSlow(false); setFailed(false);
 
                   retry((n) => n + 1);
                 }}
@@ -581,7 +593,7 @@ export default function Home() {
             </p>
           ) : !shown ? (
             <p role="status">
-              Loading courses…
+              {slow ? "Connecting to StudyMate. The first visit may take about a minute." : "Loading courses…"}
             </p>
           ) : !courses?.length ? (
             <p>
@@ -652,7 +664,7 @@ export default function Home() {
           id="features"
         >
           <p className={courseLabel}>
-            COMING SOON
+            STUDENT RESOURCES
           </p>
 
           <h2 className={heading}>
