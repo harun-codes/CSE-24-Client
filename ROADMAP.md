@@ -1,0 +1,65 @@
+# StudyMate • HSTU CSE 24
+
+The batch number tracks development order. Release scope follows feature acceptance. Carry open items forward, including work started early. Keep this file with the project and update it after each tested batch.
+
+- [~] 01 Foundation. Separate Git repositories, Next App Router, TS, Tailwind, shadcn config and button, Inter, Plus Jakarta Sans and Hind Siliguri, Express, CORS, error handling, health, MongoDB driver, env templates and public catalogue. Outstanding live Atlas ping and GitHub remotes.
+- [ ] 02 MongoDB collections and indexes, Better Auth, sessions and JWT verification, seeded admin, two roles, permission tests and admin 2FA.
+- [ ] 03 Registration with unique student ID, photo, Google and email verification, login/logout, change and reset password. Pending, approved, rejected with reason and suspended states. Gate every private API, including Google accounts.
+- [ ] 04 Public brand, hero, course preview, features, how it works, FAQ, about, calls to action, navbar and footer. Catalogue preview started.
+- [ ] 05 Admin and student layouts, collapsible sidebar, mobile navigation, profile and settings. Welcome, quick actions, stats, today, deadlines, recent uploads and notices, upcoming exams, pending requests and continuation.
+- [ ] 06 Persist 8 courses from page 4, verify topics against pages 24–27, teachers, credits, theory and lab templates, editable folders and semester archive. Keep CSE 305 distinct from ECN 305. Support future semesters.
+- [ ] 07 Private object storage, signed access, upload validation, size limits, progress, drag/drop, bulk, preview, draft/publish, version/replace, rename, move, sort, delete/restore. PDF, Office, images, text and permitted external media, Drive and GitHub links.
+- [ ] 08 Student course library, breadcrumbs, topic tags, teacher notes, lectures, books, references, suggestions, links, lab manuals, reports, code, exercises, viva, tools and project guidance. Approved access only.
+- [ ] 09 PDF reader, pages, jump, zoom, rotate, fullscreen, thumbnails, text search and download.
+- [ ] 10 Notice categories, course or batch audience, priority, pin, attachments, publish scheduling, expiry, archive, history, filter and read receipts.
+- [ ] 11 Persistent Socket.IO notifications, offline history, deep links, preferences, unread counts, read one/all, reminders for exams, deadlines and changes.
+- [ ] 12 Assignment dates, files, marks, submission links, countdown, personal completion, overdue and 3d/1d/3h reminders. Later private submissions.
+- [ ] 13 Exam schedule, room, duration, marks, syllabus, countdown, linked study resources and preparation mode with checklist.
+- [ ] 14 Daily and weekly routine, cancellation and rescheduling alerts, unified calendar for classes, exams, assignments, projects, viva and holidays. Asia/Dhaka time.
+- [ ] 15 Question bank and solutions with filters by course, year, batch, exam, theory/lab, topic and solved status. Count repetitions only from verified tags.
+- [ ] 16 Global search, bookmarks for materials/notices/questions/video/tasks, last page and continue reading.
+- [ ] 17 Student management, resource requests, fulfillment alerts and reports for duplicates, incorrect files, missing pages and broken links.
+- [ ] 18 Personal topic progress and GPA/CGPA calculator using verified HSTU grading rules.
+- [ ] 19 Analytics, course and monthly charts, download counts, activity log and admin settings.
+- [ ] 20 Mobile and desktop QA, keyboard accessibility, dark/light, Bengali content, loading/empty/error/404, dialogs, toasts, motion. Audit role access, private files, CORS, throttling, secrets, backups, restore and sharing permissions.
+- [ ] 21 Production deployment, GitHub remotes, hosting, database, storage, HTTPS, monitoring, smoke tests and student feedback.
+- [ ] 22 Installable PWA, selected offline content, opt-in push and email, full PDF search, AI with permission checks and file/page references, Bangla explanations, summaries, MCQs, repeated topics and study plans.
+
+For each batch record changed paths, environment keys without values, API checks, browser results, known issues and separate client/server commits. Never count mock data as live functionality.
+
+## 20.2 Student overview
+- [~] Dashboard, reading, deadlines, notices, recent PDFs and shortcuts integrated. Verify live student and admin flows before acceptance. No new environment keys.
+
+
+## Batch 20.3 — Final UI and QA
+
+- [x] Admin dashboard layout
+- [x] Admin quick actions
+- [x] Keyboard focus styling
+- [x] Skip navigation
+- [x] Bengali semibold font
+- [x] Custom 404 page
+- [x] Error recovery page
+- [x] Dashboard loading component
+- [x] Reduced motion support
+- [x] Feedback improvements
+- [x] API response headers
+- [x] Cross-origin write checks
+- [x] Source backup support
+
+### Remaining verification
+
+- [ ] Local frontend build
+- [ ] Local backend build
+- [ ] Local permission tests
+- [ ] Live Google authentication
+- [ ] Private Drive material access
+- [ ] Drive sharing permissions
+- [ ] Production proxy throttling
+- [ ] Database backup and restore
+- [ ] Final student and admin acceptance
+
+### Next batch
+
+Batch 21 — Production deployment
+

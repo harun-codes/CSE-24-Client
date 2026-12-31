@@ -1,0 +1,253 @@
+
+export class SignInRequired extends Error {}
+
+const base = (
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:5000/api"
+).replace(/\/+$/, "");
+
+const active = new Map<
+  string,
+  Promise<unknown>
+>();
+
+export async function api<T = unknown>(
+  path: string,
+  body?: object,
+  secured = false,
+  method = body ? "POST" : "GET"
+): Promise<T> {
+
+  if (
+    method !== "GET" ||
+    body ||
+    typeof window === "undefined"
+  ) {
+    for (const key of active.keys()) {
+      if (
+        key === "public:/auth/token" &&
+        path.startsWith(
+          "/study/notices/notifications/"
+        )
+      ) {
+        continue;
+      }
+
+      active.delete(key);
+    }
+
+    try {
+      return await send<T>(
+        path,
+        body,
+        secured,
+        method
+      );
+    } finally {
+      for (const key of active.keys()) {
+      if (
+        key === "public:/auth/token" &&
+        path.startsWith(
+          "/study/notices/notifications/"
+        )
+      ) {
+        continue;
+      }
+
+      active.delete(key);
+    }
+    }
+  }
+
+  const key =
+    (
+      secured
+        ? "private:"
+        : "public:"
+    ) + path;
+
+  const existing = active.get(key);
+
+  if (existing) {
+    return existing as Promise<T>;
+  }
+
+  const task = send<T>(
+    path,
+    undefined,
+    secured,
+    method
+  );
+
+  active.set(key, task);
+
+  try {
+    return await task;
+  } finally {
+    if (active.get(key) === task) {
+      active.delete(key);
+    }
+  }
+}
+
+async function send<T>(
+  path: string,
+  body: object | undefined,
+  secured: boolean,
+  method: string
+): Promise<T> {
+  const headers = new Headers();
+
+  if (body) {
+    headers.set(
+      "Content-Type",
+      "application/json"
+    );
+  }
+
+  if (secured) {
+    const auth = await api<{
+      token: string;
+    }>("/auth/token");
+
+    if (!auth?.token) {
+      throw Error(
+        "Please sign in again."
+      );
+    }
+
+    headers.set(
+      "Authorization",
+      "Bearer " + auth.token
+    );
+  }
+
+  const controller =
+    new AbortController();
+
+  const timer = setTimeout(
+    () => controller.abort(),
+    25000
+  );
+
+  let response: Response;
+  let text: string;
+
+  try {
+    response = await fetch(
+      base + path,
+      {
+        method,
+        headers,
+
+        credentials: "include",
+
+        cache: "no-store",
+
+        body: JSON.stringify(body),
+
+        signal: controller.signal,
+      }
+    );
+
+    text = await response.text();
+  } catch {
+    if (controller.signal.aborted) {
+      throw Error(
+        "Request timed out. Check your connection."
+      );
+    }
+
+    throw Error(
+      "Cannot reach the server. Check your connection."
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (!response.ok) {
+    const code = response.status;
+    if (
+      path.startsWith("/admin/academics/") &&
+      [400, 404, 409].includes(code)
+    ) {
+      let message = "";
+
+      try {
+        message = JSON.parse(text)?.error;
+      } catch {}
+
+      throw Error(
+        (typeof message === "string" && message) ||
+        "Refresh and check the academic record."
+      );
+    }
+
+    if (code === 401) {
+      throw new SignInRequired(
+        path === "/auth/sign-in/email"
+          ? "Check your email and password."
+          : "Please sign in again."
+      );
+    }
+
+    if (code === 403) {
+      throw Error(
+        "Access denied. Check your account permissions."
+      );
+    }
+
+    if (
+      code === 409 &&
+      method === "PATCH" &&
+      path.startsWith("/admin/students/")
+    ) {
+      throw Error(
+        "Student record changed. Refresh before reviewing again."
+      );
+    }
+
+    if (code === 409) {
+      throw Error(
+        "Student ID or application already in use."
+      );
+    }
+
+    if (code === 429) {
+      throw Error(
+        "Too many requests. Please wait before retrying."
+      );
+    }
+
+    if (code >= 500) {
+      throw Error(
+        "Server unavailable. Try again shortly."
+      );
+    }
+
+    if (path === "/auth/sign-up/email") {
+      throw Error(
+        "Could not register. If you already have an account, sign in."
+      );
+    }
+
+    throw Error(
+      "Request failed. Check your details and try again."
+    );
+  }
+
+  if (
+    !text &&
+    response.status === 204
+  ) {
+    return null as T;
+  }
+
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw Error(
+      "Unexpected server response. Please retry."
+    );
+  }
+}
