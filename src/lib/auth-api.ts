@@ -11,6 +11,21 @@ const active = new Map<
   Promise<unknown>
 >();
 
+function invalidate(path: string, method: string, body?: object) {
+  const tutor = "/study/discovery/tutor";
+  if (method === "POST" && (path === tutor || path === "/study/ask")) {
+    if (path !== tutor || !body || !("plan" in body)) {
+      active.delete("private:" + tutor);
+      active.delete("private:/study/ask");
+    }
+    return;
+  }
+  for (const key of active.keys()) {
+    if (key === "public:/auth/token" && path.startsWith("/study/notices/notifications/")) continue;
+    active.delete(key);
+  }
+}
+
 export async function api<T = unknown>(
   path: string,
   body?: object,
@@ -23,39 +38,11 @@ export async function api<T = unknown>(
     body ||
     typeof window === "undefined"
   ) {
-    for (const key of active.keys()) {
-      if (
-        key === "public:/auth/token" &&
-        path.startsWith(
-          "/study/notices/notifications/"
-        )
-      ) {
-        continue;
-      }
-
-      active.delete(key);
-    }
-
+    invalidate(path, method, body);
     try {
-      return await send<T>(
-        path,
-        body,
-        secured,
-        method
-      );
+      return await send<T>(path, body, secured, method);
     } finally {
-      for (const key of active.keys()) {
-      if (
-        key === "public:/auth/token" &&
-        path.startsWith(
-          "/study/notices/notifications/"
-        )
-      ) {
-        continue;
-      }
-
-      active.delete(key);
-    }
+      invalidate(path, method, body);
     }
   }
 
@@ -209,8 +196,14 @@ async function send<T>(
 
     if (code === 409) {
       throw Error(
-        "Student ID or application already in use."
+        path === "/student/apply" ? "Student ID or application already in use."
+          : "This item has changed. Refresh and review it before trying again."
       );
+    }
+
+    if (code === 413) throw Error("The upload is too large. Choose a smaller file.");
+    if ([502, 503, 504].includes(code)) {
+      throw Error("The service is temporarily unavailable. Please try again shortly.");
     }
 
     if (code === 429) {

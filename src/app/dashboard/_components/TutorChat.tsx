@@ -160,6 +160,25 @@ export default function TutorChat({
   const [ai, mode] = useState(false),
     [file, preview] = useState<Preview>();
   const [retry, again] = useState<{ q: string; plan?: Plan; page: number }>();
+  const panel = useRef<HTMLElement>(null);
+  const [reload, reconnect] = useState(0);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const box = panel.current;
+    if (!open || !viewport || !box) return;
+    const resize = () => {
+      const small = window.matchMedia("(max-width: 639px)").matches;
+      box.style.height = small ? viewport.height + "px" : "";
+      box.style.top = small ? viewport.offsetTop + "px" : "";
+    };
+    resize();
+    viewport.addEventListener("resize", resize);
+    viewport.addEventListener("scroll", resize);
+    return () => {
+      viewport.removeEventListener("resize", resize);
+      viewport.removeEventListener("scroll", resize);
+    };
+  }, [open]);
   const end = useRef<HTMLDivElement>(null),
     lock = useRef(false),
     owner = useRef("");
@@ -186,16 +205,16 @@ export default function TutorChat({
       .catch(() => {
         if (live) {
           update(undefined);
-          say("Cannot connect. Reopen after the server deploys.");
+          say("Could not connect to StudyMate. Check your connection and try again.");
         }
       });
     return () => {
       live = false;
     };
-  }, [open]);
+  }, [open, reload]);
   useEffect(() => {
-    if (open && !history) end.current?.scrollIntoView({ block: "nearest" });
-  }, [open, history, last, busy, msg]);
+    if (open && status && !history) end.current?.scrollIntoView({ block: "nearest" });
+  }, [open, status, history, last, busy, msg]);
   useEffect(() => {
     if (!open) return;
     function escape(e: KeyboardEvent) {
@@ -434,6 +453,8 @@ export default function TutorChat({
           aria-label="Open StudyMate AI"
           onClick={() => {
             say("");
+            update(undefined);
+            view(false);
             toggle(true);
           }}
           className={(home ? "bottom-[calc(1rem+env(safe-area-inset-bottom))] " : "bottom-[calc(5.4rem+env(safe-area-inset-bottom))] ") + "fixed right-4 z-40 flex items-center gap-2 rounded-full bg-indigo-600 p-4 font-bold text-white shadow-xl motion-safe:transition hover:bg-indigo-700 sm:right-6 lg:bottom-6"}
@@ -443,6 +464,7 @@ export default function TutorChat({
         </button>
       ) : (
         <section
+          ref={panel}
           aria-label="StudyMate AI"
           className="motion-safe:animate-[tutorEnter_.2s_ease-out] fixed inset-0 z-[90] flex h-dvh flex-col overflow-hidden bg-white text-sm text-slate-900 shadow-2xl dark:bg-slate-900 dark:text-slate-100 sm:inset-auto sm:right-5 sm:bottom-5 sm:h-[min(720px,90dvh)] sm:w-[430px] sm:rounded-3xl sm:border sm:border-indigo-300"
         >
@@ -451,7 +473,7 @@ export default function TutorChat({
               "@keyframes tutorEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}"
             }
           </style>
-          <header className="flex items-center gap-3 bg-gradient-to-r from-indigo-700 to-violet-600 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] text-white">
+          <header className="flex items-center gap-3 bg-gradient-to-r from-indigo-700 to-violet-600 px-4 pb-2 pt-[max(.5rem,env(safe-area-inset-top))] sm:py-4 text-white">
             <Sparkles />
             <div className="flex-1">
               <strong className="text-lg">StudyMate AI</strong>
@@ -465,7 +487,7 @@ export default function TutorChat({
               <Minus />
             </button>
           </header>
-          <nav className="flex flex-wrap gap-2 border-b border-slate-200 p-2 dark:border-slate-700">
+          {status && <nav className="flex flex-wrap gap-2 border-b border-slate-200 p-2 dark:border-slate-700">
             <button
               className={pill}
               disabled={disabled}
@@ -491,10 +513,18 @@ export default function TutorChat({
                 Clear
               </button>
             )}
-          </nav>
-          {warning && <p role="alert">{warning}</p>}
+          </nav>}
+          {status && warning && <p role="alert">{warning}</p>}
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-slate-50 p-4 dark:bg-slate-950">
-            {history ? (
+            {!status ? (
+              <div role="status" className="space-y-3 p-3 text-center">
+                <p>{msg || "Connecting to StudyMate…"}</p>
+                {msg && <button className={pill} onClick={() => {
+                  say("");
+                  reconnect(n => n + 1);
+                }}>Try again</button>}
+              </div>
+            ) : history ? (
               <>
                 <h3 className="font-bold">On this device · last 12 chats</h3>
                 {!chats.length && <p>No saved searches yet.</p>}
@@ -588,6 +618,12 @@ export default function TutorChat({
                     )}
                   </article>
                 ))}
+                {last?.data && (
+                  <button className={pill} disabled={disabled}
+                    onClick={() => void send(last.q, last.plan, last.data?.page ?? 0)}>
+                    Refresh results · free
+                  </button>
+                )}
                 {last && (
                   <div className="flex flex-wrap gap-2">
                     {(["material", "question", "assignment", "exam"] as Kind[])
@@ -660,7 +696,7 @@ export default function TutorChat({
               </>
             )}
           </div>
-          {!history && (
+          {status && !history && (
             <footer className="space-y-2 border-t border-slate-200 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))] dark:border-slate-700">
               <div className="flex items-center justify-between text-xs">
                 <label>
@@ -704,7 +740,7 @@ export default function TutorChat({
                 <textarea
                   className="min-w-0 flex-1 resize-none rounded-xl border border-slate-300 bg-transparent px-3 py-2 text-base"
                   aria-label="Search message"
-                  rows={2}
+                  rows={1}
                   maxLength={ai ? 500 : 100}
                   placeholder={
                     ai

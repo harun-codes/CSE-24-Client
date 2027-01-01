@@ -277,7 +277,18 @@ function Reader({
     // READ PDF RANGE
     // ======================================
 
-    async function read(
+    // Share simultaneous requests only within this viewer session.
+    const pending = new Map<string, Promise<Uint8Array>>();
+    function read(start: number, end: number) {
+      const key = start + ":" + end;
+      const current = pending.get(key);
+      if (current) return current;
+      const task = fetchRange(start, end).finally(() => pending.delete(key));
+      pending.set(key, task);
+      return task;
+    }
+
+    async function fetchRange(
       start: number,
       end: number
     ) {
@@ -415,21 +426,12 @@ function Reader({
           "Invalid PDF file size."
         );
       }
-const pdf = await import(
-  "pdfjs-dist/legacy/build/pdf.mjs"
-);
-
+      const [pdf, first] = await Promise.all([
+        import("pdfjs-dist/legacy/build/pdf.mjs"),
+        read(0, Math.min(chunk, bytes)),
+      ]);
       if (signal.aborted) return;
-
-      pdf.GlobalWorkerOptions.workerSrc =
-        "/pdfjs/pdf.worker.min.mjs";
-
-      const first = await read(
-        0,
-        Math.min(chunk, bytes)
-      );
-
-      if (signal.aborted) return;
+      pdf.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.mjs";
 
       const range =
         new pdf.PDFDataRangeTransport(

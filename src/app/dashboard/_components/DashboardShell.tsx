@@ -39,7 +39,9 @@ import {
 } from "lucide-react";
 import { Notice } from "./Feedback";
 import { api } from "@/lib/auth-api";
-import Assignments from "./Assignments";
+const Assignments = dynamic(() => import("./Assignments"), {
+  loading: () => <p role="status" className="p-4">Loading assignments…</p>,
+});
 const ManageExams = dynamic(
   () => import("./ManageExams"),
   {
@@ -53,7 +55,9 @@ const ManageExams = dynamic(
     ),
   }
 );
-import StudentExams from "./StudentExams";
+const StudentExams = dynamic(() => import("./StudentExams"), {
+  loading: () => <p role="status" className="p-4">Loading exams…</p>,
+});
 const PersonalLibrary = dynamic(
   () => import("./PersonalLibrary"),
   {
