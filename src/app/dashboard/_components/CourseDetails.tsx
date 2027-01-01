@@ -140,7 +140,6 @@ export function readDetails(
 
 export function DetailFields({
   course,
-  term,
 }: {
   course?: Extra;
 

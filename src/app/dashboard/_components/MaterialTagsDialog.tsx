@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmStudy } from "@/lib/confirm-study";
 import {
   useEffect,
   useRef,
@@ -186,12 +187,12 @@ export default function MaterialTagsDialog({
   // CLOSE DIALOG
   // ========================================
 
-  function leave() {
+  async function leave() {
     if (busy) return;
 
     if (
       (dirty || draft.trim()) &&
-      !window.confirm(
+      !await confirmStudy(
         "Discard unsaved tag changes?"
       )
     ) {
@@ -386,12 +387,12 @@ export default function MaterialTagsDialog({
   // RELOAD TAGS
   // ========================================
 
-  function reload() {
+  async function reload() {
     if (busy) return;
 
     if (
       (dirty || draft.trim()) &&
-      !window.confirm(
+      !await confirmStudy(
         "Discard local changes and reload?"
       )
     ) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmStudy } from "@/lib/confirm-study";
 import {
   useEffect,
   useRef,
@@ -126,7 +127,7 @@ export default function PersonalLibrary({
   // Refresh Data
   // ========================================
 
-  function refresh() {
+  async function refresh() {
     fail(false);
 
     set(undefined);
@@ -231,7 +232,7 @@ export default function PersonalLibrary({
   // Edit or Delete Note
   // ========================================
 
-  function note(
+  async function note(
     x: Item,
 
     remove = false
@@ -239,7 +240,7 @@ export default function PersonalLibrary({
     if (
       remove &&
 
-      !window.confirm(
+      !await confirmStudy(
         "Delete your note on page " +
           x.page +
           "?"
@@ -274,7 +275,7 @@ export default function PersonalLibrary({
   // History Management
   // ========================================
 
-  function history(
+  async function history(
     action:
       | "reset"
       | "remove"
@@ -296,7 +297,7 @@ export default function PersonalLibrary({
             " from reading history?";
 
     if (
-      !window.confirm(
+      !await confirmStudy(
         question +
           " Notes and bookmarks will stay."
       )

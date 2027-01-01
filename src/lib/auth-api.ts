@@ -30,7 +30,8 @@ export async function api<T = unknown>(
   path: string,
   body?: object,
   secured = false,
-  method = body ? "POST" : "GET"
+  method = body ? "POST" : "GET",
+  cancel?: AbortSignal
 ): Promise<T> {
 
   if (
@@ -40,7 +41,7 @@ export async function api<T = unknown>(
   ) {
     invalidate(path, method, body);
     try {
-      return await send<T>(path, body, secured, method);
+      return await send<T>(path, body, secured, method, cancel);
     } finally {
       invalidate(path, method, body);
     }
@@ -81,7 +82,8 @@ async function send<T>(
   path: string,
   body: object | undefined,
   secured: boolean,
-  method: string
+  method: string,
+  cancel?: AbortSignal
 ): Promise<T> {
   const headers = new Headers();
 
@@ -133,7 +135,7 @@ async function send<T>(
 
         body: JSON.stringify(body),
 
-        signal: controller.signal,
+        signal: cancel ? AbortSignal.any([cancel, controller.signal]) : controller.signal,
       }
     );
 

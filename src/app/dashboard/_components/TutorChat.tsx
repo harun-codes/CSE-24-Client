@@ -160,6 +160,8 @@ export default function TutorChat({
   const [ai, mode] = useState(false),
     [file, preview] = useState<Preview>();
   const [retry, again] = useState<{ q: string; plan?: Plan; page: number }>();
+  const pendingSearch = useRef<AbortController | null>(null);
+  useEffect(() => () => pendingSearch.current?.abort(), [open]);
   const panel = useRef<HTMLElement>(null);
   const [reload, reconnect] = useState(0);
   useEffect(() => {
@@ -338,6 +340,7 @@ export default function TutorChat({
       say("Unable to open. Refresh the search or check your access.");
     } finally {
       lock.current = false;
+      pendingSearch.current = null;
       wait(false);
     }
   }
@@ -345,6 +348,8 @@ export default function TutorChat({
     if (!status || lock.current || !question.trim() || (!plan && !agree))
       return;
     const who = status.uid;
+    const request = plan ? new AbortController() : null;
+    pendingSearch.current = request;
     const previous = last?.plan;
     lock.current = true;
     wait(true);
@@ -355,9 +360,9 @@ export default function TutorChat({
       const data = await api<Reply>(
         path,
         plan ? { plan, page } : { message: question, previous, consent: true },
-        true,
+        true, "POST", request?.signal,
       );
-      if (owner.current !== who) return;
+      if (request?.signal.aborted || owner.current !== who) return;
       if (typeof data.left === "number") update({ ...status, left: data.left });
       if (data.error) throw Error(data.error);
       const id = current || crypto.randomUUID();
@@ -370,9 +375,11 @@ export default function TutorChat({
       type("");
     } catch (e) {
       say(e instanceof Error ? e.message : "Try again.");
+      if (request?.signal.aborted) { say(""); return; }
       again({ q: question, plan, page });
     } finally {
       lock.current = false;
+      pendingSearch.current = null;
       wait(false);
     }
   }
@@ -411,6 +418,10 @@ export default function TutorChat({
     if (target && (input.length === 1 || /open|ওপেন|খোলো|খুলে/i.test(input))) {
       type("");
       void visit(target);
+      return;
+    }
+    if (ai && status?.left === 0) {
+      say("Daily AI limit reached. Turn off Gemini to use free search.");
       return;
     }
     if (ai) void send(input);
@@ -668,7 +679,7 @@ export default function TutorChat({
                   {busy && (
                     <span className="flex gap-2">
                       <LoaderCircle className="animate-spin" size={18} />
-                      Looking up resources…
+                      {pendingSearch.current ? "Waiting for results · no AI usage" : "Searching with Gemini…"}
                     </span>
                   )}
                   {msg && <p>{msg}</p>}
@@ -713,7 +724,7 @@ export default function TutorChat({
                   Gemini search
                 </label>
                 <span>
-                  {status ? status.left + " AI attempts left" : "Connecting…"}
+                  {status ? status.left + " AI left · shared with PDFs" : "Connecting…"}
                 </span>
               </div>
               {ai && (

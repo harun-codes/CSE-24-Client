@@ -1,4 +1,5 @@
 "use client";
+import { confirmStudy } from "@/lib/confirm-study";
 import BulkMaterials from "./BulkMaterials";
 
 import {
@@ -433,7 +434,7 @@ export default function ManageMaterials() {
   // Refresh Materials
   // ========================================
 
-  function refresh() {
+  async function refresh() {
     if (locked) return;
 
     reset();
@@ -506,12 +507,12 @@ export default function ManageMaterials() {
   // Remove Individual File
   // ========================================
 
-  function removeFile(entry: Entry) {
+  async function removeFile(entry: Entry) {
     if (running.current) return;
 
     if (entry.offset > 0) {
       const confirmed =
-        window.confirm(
+        await confirmStudy(
           "This upload has already started. " +
             "Removing it will lose its local " +
             "resume progress. The server session " +

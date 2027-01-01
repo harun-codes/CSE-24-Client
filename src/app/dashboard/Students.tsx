@@ -11,7 +11,6 @@ import {
   RefreshCw,
   Search,
   X,
-  Users,
   ChevronRight,
 } from "lucide-react";
 

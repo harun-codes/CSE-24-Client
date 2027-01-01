@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmStudy } from "@/lib/confirm-study";
 import {
   useEffect,
   useState,
@@ -238,7 +239,7 @@ export default function ManageNotices() {
 
     if (
       dirty &&
-      !window.confirm(
+      !await confirmStudy(
         "Discard unsaved changes?"
       )
     ) {
@@ -331,7 +332,7 @@ export default function ManageNotices() {
       remove &&
       (
         dirty ||
-        !window.confirm(
+        !await confirmStudy(
           'Delete "' +
             remove.title +
             '"?'

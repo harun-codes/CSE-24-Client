@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmStudy } from "@/lib/confirm-study";
 import {
   useEffect,
   useState,
@@ -216,13 +217,13 @@ export default function ResourceLinks({
   // REFRESH
   // ========================================
 
-  function refresh() {
+  async function refresh() {
     if (busy) return;
 
     if (
       editing !== null &&
       (title || url) &&
-      !window.confirm(
+      !await confirmStudy(
         "Discard unsaved link changes?"
       )
     ) {
@@ -299,7 +300,7 @@ export default function ResourceLinks({
 
     if (
       op === "delete" &&
-      !window.confirm(
+      !await confirmStudy(
         "Permanently remove this link from StudyMate?"
       )
     ) {

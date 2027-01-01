@@ -76,7 +76,7 @@ export default function AskPage({doc,path,page,jump}:{
 
   return <details className="max-h-[42dvh] shrink-0 overflow-auto border-b border-indigo-200 bg-white px-3 text-sm text-slate-900 dark:bg-slate-900 dark:text-white">
     <summary className="cursor-pointer py-2 font-semibold text-indigo-600 dark:text-indigo-300">
-      Ask AI · Page {page} · {left===undefined?"10 attempts/day":left+" remaining"}
+      Ask AI · Page {page} · {left===undefined?"10/day shared with chat":left+" left · shared with chat"}
     </summary>
     <div className="grid gap-3 pb-4">
       <div className="flex flex-wrap gap-2">

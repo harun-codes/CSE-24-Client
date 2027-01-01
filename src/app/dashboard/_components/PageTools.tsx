@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmStudy } from "@/lib/confirm-study";
 import {
   useEffect,
   useRef,
@@ -181,14 +182,14 @@ export default function PageTools({
   // Close or Jump
   // ========================================
 
-  function leave(
+  async function leave(
     n?: number
   ) {
     if (busy) return;
 
     if (
       dirty &&
-      !window.confirm(
+      !await confirmStudy(
         "Discard unsaved changes?"
       )
     ) {
@@ -575,9 +576,9 @@ export default function PageTools({
                   dark:text-rose-300
                 "
 
-                onClick={() => {
+                onClick={async () => {
                   if (
-                    window.confirm(
+                    await confirmStudy(
                       "Delete this note and any unsaved edits?"
                     )
                   ) {
