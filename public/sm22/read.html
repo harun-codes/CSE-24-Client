@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  >
+
+  <title>StudyMate · Offline Library</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: auto;
+      max-width: 980px;
+      padding: 20px;
+      background: #f5f6fc;
+      color: #182244;
+      font: 16px system-ui, sans-serif;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 21px;
+      font-weight: 750;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    header img {
+      width: 43px;
+      height: 43px;
+      border-radius: 13px;
+    }
+
+    h2 {
+      font-size: 28px;
+      margin-top: 35px;
+    }
+
+    button, input {
+      font: inherit;
+      border: 0;
+      border-radius: 12px;
+      padding: 13px;
+      margin: 4px;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    input {
+      display: block;
+      width: 96%;
+      margin-bottom: 14px;
+      border: 1px solid #d7dcec;
+      background: transparent;
+      color: inherit;
+    }
+
+    button {
+      background: #5038ed;
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button:disabled {
+      opacity: .5;
+    }
+
+    .remove {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    section, form {
+      padding: 18px;
+      border-radius: 18px;
+      background: white;
+      border: 1px solid #e1e5f0;
+      margin: 14px 0;
+    }
+
+    form {
+      max-width: 480px;
+      margin: 30px auto;
+    }
+
+    canvas {
+      width: 100%;
+      background: white;
+      border-radius: 8px;
+    }
+
+    #msg {
+      font-weight: 600;
+      color: #5041cf;
+    }
+
+    #controls {
+      position: sticky;
+      top: 0;
+      padding: 8px 0;
+      background: inherit;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      body {
+        background: #0f172a;
+        color: #f1f5f9;
+      }
+
+      section, form {
+        background: #172039;
+        border-color: #34415e;
+      }
+
+      #msg {
+        color: #bcb5ff;
+      }
+    }
+  </style>
+</head>
+
+<body id="body">
+  <header>
+    <a href="/">
+      <img src="/sm-192.png" alt="">
+      StudyMate
+    </a>
+
+    <button id="lock" hidden>
+      Lock
+    </button>
+  </header>
+
+  <h2>Offline library</h2>
+
+  <form id="login" autocomplete="off">
+    <h3>Unlock your saved PDFs</h3>
+
+    <input
+      id="email"
+      type="email"
+      placeholder="Account email"
+      required
+    >
+
+    <input
+      id="pass"
+      type="password"
+      placeholder="Offline passphrase"
+      required
+    >
+
+    <button>Unlock library</button>
+  </form>
+
+  <p id="msg" role="status"></p>
+
+  <div id="list"></div>
+
+  <div id="viewer" hidden>
+    <div id="controls">
+      <button id="back">Library</button>
+      <button id="prev">Previous</button>
+      <button id="next">Next</button>
+    </div>
+
+    <canvas id="pdf"></canvas>
+  </div>
+
+  <script type="module">
+    async function vault(
+  email,
+  pass,
+  create = false
+) {
+  const db = await caches.open(
+    "sm-books-1"
+  );
+
+  const enc = new TextEncoder();
+
+  const id = await crypto.subtle.digest(
+    "SHA-256",
+
+    enc.encode(
+      email.trim().toLowerCase()
+    )
+  );
+
+  const root =
+    "/_sm/" +
+    Array.from(
+      new Uint8Array(id)
+    ).join("-") +
+    "/";
+
+  const meta = root + "key";
+
+  const old = await db.match(meta);
+
+  if (!old && !create) {
+    throw Error("No library");
+  }
+
+  const salt = old
+    ? new Uint8Array(
+        await old.arrayBuffer()
+      )
+    : crypto.getRandomValues(
+        new Uint8Array(16)
+      );
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(pass),
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
+
+  const aes = await crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt,
+      iterations: 600000,
+      hash: "SHA-256",
+    },
+
+    key,
+
+    {
+      name: "AES-GCM",
+      length: 256,
+    },
+
+    false,
+
+    ["encrypt", "decrypt"]
+  );
+
+  async function seal(name, data) {
+    const iv = crypto.getRandomValues(
+      new Uint8Array(12)
+    );
+
+    const body = await crypto.subtle.encrypt(
+      {
+        name: "AES-GCM",
+        iv,
+        additionalData: enc.encode(name),
+      },
+
+      aes,
+
+      data
+    );
+
+    return new Blob([iv, body]);
+  }
+
+  async function open(name, blob) {
+    const bytes = new Uint8Array(
+      await blob.arrayBuffer()
+    );
+
+    return crypto.subtle.decrypt(
+      {
+        name: "AES-GCM",
+
+        iv: bytes.slice(0, 12),
+
+        additionalData: enc.encode(name),
+      },
+
+      aes,
+
+      bytes.slice(12)
+    );
+  }
+
+  if (!old) {
+    await db.put(
+      meta,
+      new Response(salt)
+    );
+
+    try {
+      await db.put(
+        root + "check",
+
+        new Response(
+          await seal(root, salt)
+        )
+      );
+    } catch (error) {
+      await db.delete(meta);
+      throw error;
+    }
+  }
+
+  await open(
+    root,
+    await db.match(root + "check")
+  );
+
+  return {
+    db,
+    root,
+    seal,
+    open,
+  };
+}
+
+    (async function reader() {
+  const $ = id =>
+    document.getElementById(id);
+
+  let v;
+  let doc;
+
+  let num = 1;
+  let busy = false;
+  let unlocked = false;
+
+  const msg = text =>
+    $("msg").textContent = text;
+
+  const lock = () =>
+    location.reload();
+
+  $("lock").onclick = lock;
+
+  window.addEventListener(
+    "pagehide",
+    () => {
+      $("body").hidden = true;
+    }
+  );
+
+  window.addEventListener(
+    "pageshow",
+    event => {
+      if (event.persisted) lock();
+    }
+  );
+
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (document.hidden && unlocked) {
+        lock();
+      }
+    }
+  );
+
+  // Unlock offline library
+
+  $("login").onsubmit = async event => {
+    event.preventDefault();
+
+    try {
+      v = await vault(
+        $("email").value,
+        $("pass").value
+      );
+
+      unlocked = true;
+
+      $("login").hidden = true;
+      $("lock").hidden = false;
+
+      await list();
+    } catch {
+      msg(
+        "Check your email and offline passphrase, or save a PDF first."
+      );
+    } finally {
+      $("pass").value = "";
+    }
+  };
+
+  // Saved PDF list
+
+  async function list() {
+    const box = $("list");
+
+    box.replaceChildren();
+
+    let size = 0;
+
+    for (const request of await v.db.keys()) {
+      const name =
+        new URL(request.url).pathname;
+
+      if (
+        !name.startsWith(
+          v.root + "pdf-"
+        )
+      ) {
+        continue;
+      }
+
+      const blob = await (
+        await v.db.match(request)
+      ).blob();
+
+      size += blob.size;
+
+      const row =
+        document.createElement("section");
+
+      const button =
+        document.createElement("button");
+
+      const del =
+        document.createElement("button");
+
+      del.textContent = "Remove";
+
+      del.className = "remove";
+
+      del.onclick = async () => {
+        if (
+          confirm("Remove offline copy?")
+        ) {
+          await v.db.delete(request);
+
+          await list();
+        }
+      };
+
+      try {
+        const n = new DataView(
+          await blob.slice(0, 4)
+            .arrayBuffer()
+        ).getUint32(0);
+
+        button.textContent =
+          new TextDecoder().decode(
+            await v.open(
+              name + "-title",
+
+              blob.slice(4, 4 + n)
+            )
+          );
+
+        button.onclick = async () => {
+          if (busy) return;
+
+          busy = true;
+
+          try {
+            msg("Opening PDF…");
+
+            const pdf = await import(
+              "/sm22/pdf.min.mjs"
+            );
+
+            pdf.GlobalWorkerOptions.workerSrc =
+              "/sm22/pdf.worker.min.mjs";
+
+            const decrypted = await v.open(
+              name,
+              blob.slice(4 + n)
+            );
+
+            doc = await pdf.getDocument({
+              data: new Uint8Array(decrypted),
+              isEvalSupported: false,
+            }).promise;
+
+            box.hidden = true;
+
+            $("viewer").hidden = false;
+
+            await render(1);
+          } catch {
+            msg(
+              "Could not open PDF. Reconnect and save it again."
+            );
+          } finally {
+            busy = false;
+          }
+        };
+      } catch {
+        button.textContent =
+          "Unreadable file";
+
+        button.disabled = true;
+      }
+
+      row.append(
+        button,
+
+        " " +
+        (blob.size / 1048576)
+          .toFixed(2) +
+        " MB ",
+
+        del
+      );
+
+      box.append(row);
+    }
+
+    msg(
+      box.children.length +
+      " files · " +
+      (size / 1048576).toFixed(2) +
+      " MB"
+    );
+  }
+
+  // PDF page rendering
+
+  async function render(n) {
+    const page = await doc.getPage(n);
+
+    const base = page.getViewport({
+      scale: 1,
+    });
+
+    const viewport = page.getViewport({
+      scale: Math.min(
+        1800 / base.width,
+        2400 / base.height
+      ),
+    });
+
+    const canvas = $("pdf");
+
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+
+    await page.render({
+      canvas,
+      canvasContext:
+        canvas.getContext("2d"),
+      viewport,
+    }).promise;
+
+    num = n;
+
+    msg(
+      "Page " +
+      n +
+      " / " +
+      doc.numPages
+    );
+  }
+
+  // Previous and next page
+
+  for (const [id, direction] of [
+    ["prev", -1],
+    ["next", 1],
+  ]) {
+    $(id).onclick = async () => {
+      if (
+        busy ||
+        num + direction < 1 ||
+        num + direction > doc.numPages
+      ) {
+        return;
+      }
+
+      busy = true;
+
+      try {
+        await render(num + direction);
+      } catch {
+        msg("Could not render page.");
+      } finally {
+        busy = false;
+      }
+    };
+  }
+
+  // Back to library
+
+  $("back").onclick = async () => {
+    if (busy) return;
+
+    $("viewer").hidden = true;
+    $("pdf").width = 0;
+    $("list").hidden = false;
+
+    await doc.destroy();
+
+    await list();
+  };
+})();
+  </script>
+</body>
+</html>

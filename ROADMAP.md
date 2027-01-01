@@ -145,12 +145,33 @@ Batch 22 — PWA and AI features
 - [~] Standalone app experience
 - [~] Service worker registration
 - [~] Offline connection message
-- [ ] Android installation testing
+- [x] Android installation and offline message tested by owner
 - [ ] iPhone installation testing
 - [ ] Desktop installation testing
 - [ ] Authentication verification
 
 ### Phase 22.2 — Offline and Notifications
+
+- [~] Install StudyMate button
+- [~] Encrypted offline PDF storage
+- [~] Offline PDF viewer
+- [~] Storage usage and removal
+- [~] Offline connection page updated
+- [~] Immediate publication push notifications
+- [~] Notification preferences
+- [ ] Live device verification
+- [ ] Cross-account verification
+- [ ] Scheduled notification delivery
+- [ ] Email delivery integration
+
+New server environment keys
+
+- VAPID_PUBLIC_KEY
+- VAPID_PRIVATE_KEY
+- VAPID_SUBJECT
+
+MongoDB backup remains deferred.
+
 
 - [ ] Selected offline study materials
 - [ ] Offline reading and storage management

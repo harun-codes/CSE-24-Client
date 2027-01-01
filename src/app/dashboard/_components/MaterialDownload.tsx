@@ -1,4 +1,5 @@
 "use client";
+import { Save } from "@/app/Device";
 
 import { useState } from "react";
 
@@ -141,6 +142,12 @@ export default function MaterialDownload({
         flex flex-col items-end gap-2
       "
     >
+      <Save
+        doc={doc}
+        title={title}
+        bytes={bytes}
+      />
+
       {message && (
         <p
           role="alert"

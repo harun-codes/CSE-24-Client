@@ -1,5 +1,72 @@
 // StudyMate PWA
-// Batch 22.1
+// Batch 22.2
+
+const shell = "sm-reader-1";
+
+const pages = [
+  "/sm22/read.html",
+  "/sm22/pdf.min.mjs",
+  "/sm22/pdf.worker.min.mjs",
+  "/sm-192.png"
+];
+
+self.addEventListener("install", event => {
+  event.waitUntil(
+    caches.open(shell)
+      .then(cache => cache.addAll(pages))
+  );
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    self.clients.claim()
+  );
+});
+
+self.addEventListener("fetch", event => {
+  const url = new URL(event.request.url);
+
+  if (
+    event.request.method === "GET" &&
+    url.origin === self.location.origin &&
+    pages.includes(url.pathname)
+  ) {
+    event.respondWith(
+      caches.open(shell).then(
+        async cache =>
+          (await cache.match(url.pathname)) ||
+          fetch(event.request)
+      )
+    );
+  }
+});
+
+self.addEventListener("push", event => {
+  event.waitUntil(
+    self.registration.showNotification(
+      "StudyMate",
+      {
+        body:
+          "New study update. Open your dashboard.",
+
+        icon: "/sm-192.png",
+
+        tag: "sm-update"
+      }
+    )
+  );
+});
+
+self.addEventListener(
+  "notificationclick",
+  event => {
+    event.notification.close();
+
+    event.waitUntil(
+      self.clients.openWindow("/dashboard")
+    );
+  }
+);
 
 self.addEventListener("fetch", event => {
   const req = event.request;
@@ -132,7 +199,7 @@ self.addEventListener("fetch", event => {
                 and try again.
               </p>
 
-              <a href="/">Try again</a>
+              <a href="/">Try again</a> <a href="/sm22/read.html">Offline library</a>
 
               <small>
                 StudyMate · HSTU CSE 24

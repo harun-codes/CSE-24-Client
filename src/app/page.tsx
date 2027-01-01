@@ -1,4 +1,5 @@
 "use client";
+import { Install } from "@/app/Device";
 
 import {
   useEffect,
@@ -385,6 +386,8 @@ export default function Home() {
             id="links"
             data-open={open}
           >
+            <Install />
+
             {links.map(([id, label]) => (
               <a
                 className={navigationLink}
