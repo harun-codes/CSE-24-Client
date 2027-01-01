@@ -334,95 +334,302 @@ export function Save({
 // DEVICE NOTIFICATION SETTINGS
 // ==========================================
 
-export function Device() {
-  const [key, setKey] =
-    useState("");
 
-  const [email, setEmail] =
+type Prefs = {
+  owner: string;
+  key: string;
+  email: boolean;
+};
+
+export function useDevice(admin: boolean) {
+  const [info, set] =
+    useState<Prefs>();
+
+  const [on, show] =
     useState(false);
 
   const [msg, say] =
     useState("");
 
-  const [reg, setReg] =
-    useState<ServiceWorkerRegistration>();
+  const [busy, wait] =
+    useState(false);
 
-  useEffect(() => {
-    api<{
-      key: string;
-      email: boolean;
-    }>("/device", undefined, true)
+  const lock = useRef(false);
 
-      .then(data => {
-        setKey(data.key);
+  const slot = "sm.push.owner";
 
-        setEmail(data.email);
-      })
+  // ========================================
+  // PUSH SYNC
+  // ========================================
 
-      .catch(() =>
-        say("Settings unavailable")
-      );
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.ready
-        .then(setReg);
-    }
-  }, []);
-
-  async function push(on: boolean) {
-    if (
-      !reg ||
-      !("PushManager" in window)
-    ) {
-      say("Push unavailable on this device.");
-
+  async function sync(choice?: boolean) {
+    if (admin || lock.current) {
       return;
     }
 
+    lock.current = true;
+
+    wait(true);
+
     try {
-      if (on && !key) {
-        say("Push is not configured.");
+      const p =
+        choice === undefined
+          ? await api<Prefs>(
+              "/device",
+              undefined,
+              true
+            )
+          : info;
 
-        return;
+      if (!p?.owner) {
+        throw Error();
       }
 
-      const sub = on
-        ? await reg.pushManager.subscribe({
-            userVisibleOnly: true,
+      set(p);
 
-            applicationServerKey: key,
-          })
+      if (
+        !("Notification" in window) ||
 
-        : await reg.pushManager
-            .getSubscription();
+        !("PushManager" in window) ||
 
-      if (!on) {
+        !("serviceWorker" in navigator) ||
+
+        !p.key
+      ) {
+        show(false);
+
+        return say(
+          "Push unavailable. Check browser or server settings."
+        );
+      }
+
+      // Ask permission only after user action
+
+      if (
+        choice === true &&
+        Notification.permission === "default"
+      ) {
+        await Notification.requestPermission();
+      }
+
+      const reg =
+        await navigator.serviceWorker
+          .getRegistration();
+
+      if (!reg?.active) {
+        return say(
+          "Reload to finish app setup."
+        );
+      }
+
+      const manager = reg.pushManager;
+
+      let sub =
+        await manager.getSubscription();
+
+      const send = (action: string) =>
+        api<{ own?: boolean }>(
+          "/device",
+
+          {
+            action,
+
+            owner: p.owner,
+
+            sub: sub?.toJSON()
+          },
+
+          true
+        );
+
+      // ====================================
+      // DISABLE PUSH
+      // ====================================
+
+      if (choice === false) {
+        await send("off");
+
+        localStorage.removeItem(slot);
+
+        show(false);
+
         await sub?.unsubscribe();
+
+        return say(
+          "Push off on this device."
+        );
       }
 
+      // ====================================
+      // CHECK BROWSER PERMISSION
+      // ====================================
+
+      if (
+        Notification.permission !== "granted"
+      ) {
+        show(false);
+
+        return say(
+          Notification.permission === "denied"
+
+            ? "Allow notifications in browser settings."
+
+            : "Push is off."
+        );
+      }
+
+      // ====================================
+      // RESTORE PREVIOUS SUBSCRIPTION
+      // ====================================
+
+      if (
+        choice === undefined &&
+
+        localStorage.getItem(slot) !== p.owner
+      ) {
+        if (
+          !sub ||
+          !(await send("check")).own
+        ) {
+          show(false);
+
+          return say(
+            "Push is off for this account."
+          );
+        }
+      }
+
+      // ====================================
+      // CREATE OR RECONNECT SUBSCRIPTION
+      // ====================================
+
+      if (!sub) {
+        sub = await manager.subscribe({
+          userVisibleOnly: true,
+
+          applicationServerKey: p.key
+        });
+      }
+
+      await send("on");
+
+      localStorage.setItem(
+        slot,
+        p.owner
+      );
+
+      show(true);
+
+      say(
+        "Push enabled on this device."
+      );
+    } catch {
+      say(
+        "Could not confirm push. Check connection and reload."
+      );
+    } finally {
+      lock.current = false;
+
+      wait(false);
+    }
+  }
+
+  // ========================================
+  // AUTOMATIC RECONNECTION
+  // ========================================
+
+  useEffect(() => {
+    const refresh = () => {
+      void sync();
+    };
+
+    refresh();
+
+    window.addEventListener(
+      "online",
+      refresh
+    );
+
+    return () =>
+      window.removeEventListener(
+        "online",
+        refresh
+      );
+  }, [admin]);
+
+  // ========================================
+  // EMAIL PREFERENCE
+  // ========================================
+
+  async function email(value: boolean) {
+    if (!info || lock.current) {
+      return;
+    }
+
+    lock.current = true;
+
+    wait(true);
+
+    try {
       await api(
         "/device",
 
         {
-          action: on ? "on" : "off",
+          action: "email",
 
-          sub: sub?.toJSON(),
+          owner: info.owner,
+
+          value
         },
 
         true
       );
 
-      say(
-        on
-          ? "Push enabled for this session."
-          : "Push disabled."
-      );
+      set({
+        ...info,
+
+        email: value
+      });
+
+      say("Email preference saved.");
     } catch {
       say(
-        "Check notification permission and internet connection."
+        "Could not save email preference."
       );
+    } finally {
+      lock.current = false;
+
+      wait(false);
     }
   }
+
+  return {
+    info,
+    on,
+    msg,
+    busy,
+    sync,
+    email
+  };
+}
+
+// ==========================================
+// DEVICE SETTINGS COMPONENT
+// ==========================================
+
+export function Device({
+  settings
+}: {
+  settings: ReturnType<typeof useDevice>
+}) {
+  const {
+    info,
+    on,
+    msg,
+    busy,
+    sync,
+    email
+  } = settings;
 
   return (
     <div className="grid gap-3 px-4 py-3 text-sm">
@@ -442,56 +649,45 @@ export function Device() {
         </summary>
 
         <div className="mt-3 grid gap-2">
-          <button
-            className={style}
-            type="button"
-            onClick={() => push(true)}
-          >
-            Enable push
-          </button>
 
-          <button
-            className="rounded-xl border p-2"
-            type="button"
-            onClick={() => push(false)}
-          >
-            Disable push
-          </button>
+          <label className="flex items-center gap-2 cursor-pointer">
 
-          <label className="block">
             <input
               type="checkbox"
 
-              checked={email}
+              className="h-4 w-4 accent-indigo-600"
 
-              onChange={async event => {
-                const value =
-                  event.target.checked;
+              checked={on}
 
-                try {
-                  await api(
-                    "/device",
+              disabled={busy || !info}
 
-                    {
-                      action: "email",
-                      value
-                    },
-
-                    true
-                  );
-
-                  setEmail(value);
-
-                  say("Preference saved.");
-                } catch {
-                  say(
-                    "Could not save preference."
-                  );
-                }
-              }}
+              onChange={e =>
+                void sync(e.target.checked)
+              }
             />
 
-            {" "}Email updates when available
+            Push on this device
+
+          </label>
+
+          <label className="flex items-center gap-2 cursor-pointer">
+
+            <input
+              type="checkbox"
+
+              className="h-4 w-4 accent-indigo-600"
+
+              checked={!!info?.email}
+
+              disabled={busy || !info}
+
+              onChange={e =>
+                void email(e.target.checked)
+              }
+            />
+
+            Daily email · 10 PM
+
           </label>
 
           <p role="status">

@@ -51,7 +51,9 @@ self.addEventListener("push", event => {
 
         icon: "/sm-192.png",
 
-        tag: "sm-update"
+        tag: "sm-update",
+
+        renotify: true
       }
     )
   );

@@ -1,5 +1,5 @@
 "use client";
-import { Device } from "@/app/Device";
+import { Device, useDevice } from "@/app/Device";
 import dynamic from "next/dynamic";
 import {
   createContext,
@@ -246,6 +246,8 @@ export default function DashboardShell({
   const { site, setSite, error: siteError } = useSite(admin);
   const [view, setView] = useState<View>("Browse");
   const [target, setTarget] = useState("");
+  const settings = useDevice(admin);
+
   const [mini, setMini] = useState(false);
   const [mode, setMode] = useState<Mode>("system");
   const [night, setNight] = useState(false);
@@ -622,7 +624,7 @@ export default function DashboardShell({
               ))}
             </section>
           ))}
-        {!admin && !small && <Device />}
+        {!admin && !small && <Device settings={settings} />}
 
         </nav>
         <div className="border-t border-slate-200 py-3 dark:border-slate-700">
