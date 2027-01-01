@@ -1,3 +1,4 @@
+import PwaSetup from "./PwaSetup";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource/hind-siliguri/400.css";
@@ -22,6 +23,7 @@ export default function Layout({
       className="motion-safe:has-[#home]:scroll-smooth"
     >
       <body className="bg-background font-sans text-[15px] leading-normal text-foreground">
+        <PwaSetup />
         {children}
       </body>
     </html>

@@ -23,7 +23,7 @@ The batch number tracks development order. Release scope follows feature accepta
 - [ ] 19 Analytics, course and monthly charts, download counts, activity log and admin settings.
 - [ ] 20 Mobile and desktop QA, keyboard accessibility, dark/light, Bengali content, loading/empty/error/404, dialogs, toasts, motion. Audit role access, private files, CORS, throttling, secrets, backups, restore and sharing permissions.
 - [~] 21 Production deployment, GitHub remotes, hosting, database, storage, HTTPS, monitoring, smoke tests and student feedback.
-- [ ] 22 Installable PWA, selected offline content, opt-in push and email, full PDF search, AI with permission checks and file/page references, Bangla explanations, summaries, MCQs, repeated topics and study plans.
+- [~] 22 Installable PWA, selected offline content, opt-in push and email, full PDF search, AI with permission checks and file/page references, Bangla explanations, summaries, MCQs, repeated topics and study plans.
 
 For each batch record changed paths, environment keys without values, API checks, browser results, known issues and separate client/server commits. Never count mock data as live functionality.
 
@@ -56,7 +56,7 @@ For each batch record changed paths, environment keys without values, API checks
 - [ ] Private Drive material access
 - [ ] Drive sharing permissions
 - [ ] Production proxy throttling
-- [ ] Database backup and restore
+- Deferred by owner: MongoDB backup and restore.
 - [ ] Final student and admin acceptance
 
 
@@ -100,7 +100,7 @@ For each batch record changed paths, environment keys without values, API checks
 - [ ] Permission test suite
 - [ ] Private Drive sharing verification
 - [ ] Production proxy throttling verification
-- [ ] Database backup and restore test
+- Deferred by owner: MongoDB backup and restore.
 - [ ] Student feedback
 - [ ] Final acceptance
 
@@ -133,3 +133,49 @@ https://studymate-cse24-api.onrender.com
 ### Next batch
 
 Batch 22 — PWA and AI features
+
+
+## Batch 22 — PWA and AI Features
+
+### Phase 22.1 — Installable Web App
+
+- [~] Web app manifest
+- [~] Android app icons
+- [~] Apple touch icon
+- [~] Standalone app experience
+- [~] Service worker registration
+- [~] Offline connection message
+- [ ] Android installation testing
+- [ ] iPhone installation testing
+- [ ] Desktop installation testing
+- [ ] Authentication verification
+
+### Phase 22.2 — Offline and Notifications
+
+- [ ] Selected offline study materials
+- [ ] Offline reading and storage management
+- [ ] Opt-in push notifications
+- [ ] Email notification preferences
+
+### Phase 22.3 — Search and AI
+
+- [ ] PDF full-text search
+- [ ] Permission-aware AI integration
+- [ ] File and page references
+
+### Phase 22.4 — AI Study Assistant
+
+- [ ] Bangla explanations
+- [ ] Summaries
+- [ ] MCQ generation
+- [ ] Repeated topic identification
+- [ ] Personalized study plans
+
+### Notes
+
+MongoDB backup implementation deferred.
+
+No new production environment variables.
+
+Private API responses and PDF files are not
+cached by the Phase 22.1 service worker.
