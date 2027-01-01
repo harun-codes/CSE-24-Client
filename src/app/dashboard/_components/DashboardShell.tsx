@@ -1,6 +1,7 @@
 "use client";
 import { Device, useDevice } from "@/app/Device";
 import dynamic from "next/dynamic";
+const TutorChat = dynamic(()=>import("./TutorChat"),{ssr:false});
 import {
   createContext,
   useEffect,
@@ -434,6 +435,16 @@ export default function DashboardShell({
     setView(v);
     setTarget(id);
   }
+  // Restore a validated course or material target from the home assistant.
+  useEffect(() => {
+    if (admin) return;
+    const target = window.location.hash.match(/^#study-chat\/(course:[a-f0-9]{24}(?::[\w-]{1,128}:[a-f0-9]{24})?)$/i);
+    if (!target) return;
+    window.history.replaceState(window.history.state, "", location.pathname + location.search);
+    setTab("materials");
+    setView("Browse");
+    setTarget(target[1]);
+  }, [admin]);
   function browse(id: string) {
     visit("Browse", id);
     bump((n) => n + 1);
@@ -929,6 +940,7 @@ if (!admin && site?.maintenance) {
               )}
             </StudyNav.Provider>
           </main>
+          {!admin && <TutorChat name={name} browse={browse}/>}
         </BookmarkProvider>
       </div>
     </div>

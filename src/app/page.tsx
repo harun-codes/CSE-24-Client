@@ -1,4 +1,6 @@
 "use client";
+import dynamic from "next/dynamic";
+const HomeTutor = dynamic(() => import("./dashboard/_components/TutorChat").then(m => m.HomeTutor), { ssr: false });
 import { Install } from "@/app/Device";
 
 import {
@@ -801,6 +803,7 @@ export default function Home() {
         </footer>
       </main>
 
+      {account && <HomeTutor />}
       {/* Course Details Modal */}
 
       <dialog
