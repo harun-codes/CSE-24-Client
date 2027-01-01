@@ -38,6 +38,7 @@ import type {
 } from "pdfjs-dist";
 
 import PageTools from "./PageTools";
+import AskPage from "./AskPage";
 
 // ==========================================
 // ZOOM CONFIGURATION
@@ -1158,6 +1159,10 @@ export default function PdfReaderControls({
               </>
             )}
           </>
+        )}
+
+        {doc && !error && !minimal && !tools && shown > 0 && (
+          <AskPage key={path} doc={doc} page={shown} path={path} jump={jump} />
         )}
 
         {/* ==================================
