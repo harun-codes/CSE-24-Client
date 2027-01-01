@@ -18,8 +18,9 @@ import { Picker, type StudyTerm } from "./Folders";
 import { StudyNav, type View } from "./DashboardShell";
 
 import StudentPdfViewer from "./StudentPdfViewer";
-
+import PdfTextSearch from "./PdfTextSearch";
 import FolderBrowser from "./FolderBrowser";
+
 // ==========================================
 // Types
 // ==========================================
@@ -242,8 +243,7 @@ function List({
   history: Map<string, Reading>;
 
   save: (f: Item, b: boolean) => void;
-
-  open: (f: Item) => void;
+  open: (f: Item, page?: number) => void;
 
   busy: boolean;
 
@@ -399,6 +399,13 @@ function List({
 
   return (
     <>
+      {/* BATCH 22.3.1 — FULL TEXT SEARCH */}
+
+      <PdfTextSearch
+        key={results.map((file) => file._id).join(",")}
+        files={results}
+        open={open}
+      />
       {/* Search Panel */}
 
       <div className={box}>
@@ -642,12 +649,11 @@ function List({
                         "
                     >
                       {Math.min(
-  100,
+                        100,
 
-  Math.floor(
-    (row.page / row.total) * 100
-  )
-)}%
+                        Math.floor((row.page / row.total) * 100),
+                      )}
+                      %
                     </span>
                   </div>
 
@@ -722,12 +728,7 @@ function Library({
   // COURSE AND FOLDER NAVIGATION
   // ==========================================
 
-const [
-  prefix,
-  courseId,
-  folderId,
-  searchPdfId,
-] = nav.target.split(":");
+  const [prefix, courseId, folderId, searchPdfId] = nav.target.split(":");
 
   const direct = prefix === "course";
 
@@ -793,6 +794,11 @@ const [
     initial.find((x) => x._id === nav.target),
   );
 
+  // Batch 22.3.1
+  // Open PDF at matching search page
+
+  const [searchPage, setSearchPage] = useState<number>();
+
   const [busy, lock] = useState(false);
 
   // ==========================================
@@ -822,144 +828,109 @@ const [
         encodeURIComponent(dir.id)
       : "";
 
+  // ==========================================
+  // BATCH 16 — GLOBAL SEARCH PDF NAVIGATION
+  // ==========================================
 
-      // ==========================================
-// BATCH 16 — GLOBAL SEARCH PDF NAVIGATION
-// ==========================================
+  const searchHandled = useRef("");
 
-const searchHandled =
-  useRef("");
+  useEffect(() => {
+    if (!direct || !searchPdfId || !path || !course || !dir) {
+      return;
+    }
 
-useEffect(() => {
-  if (
-    !direct ||
-    !searchPdfId ||
-    !path ||
-    !course ||
-    !dir
-  ) {
-    return;
-  }
+    const target = path + ":" + searchPdfId;
 
-  const target =
-    path + ":" + searchPdfId;
+    if (searchHandled.current === target) {
+      return;
+    }
 
-  if (
-    searchHandled.current === target
-  ) {
-    return;
-  }
+    let active = true;
 
-  let active = true;
+    const location = course.code + " / " + dir.name;
 
-  const location =
-    course.code +
-    " / " +
-    dir.name;
+    async function openSearchPdf() {
+      try {
+        msg("Opening PDF…");
 
-  async function openSearchPdf() {
-    try {
-      msg("Opening PDF…");
+        const files = await api<Pdf[]>(path, undefined, true);
 
-      const files =
-        await api<Pdf[]>(
+        if (!active) return;
+
+        const selected = files.find((file) => file._id === searchPdfId);
+
+        if (!selected) {
+          msg("This PDF is no longer available.");
+
+          return;
+        }
+
+        searchHandled.current = target;
+
+        show({
+          ...selected,
+
           path,
-          undefined,
-          true,
-        );
 
-      if (!active) return;
+          location,
+        });
 
-      const selected = files.find(
-        (file) =>
-          file._id === searchPdfId,
-      );
-
-      if (!selected) {
-        msg(
-          "This PDF is no longer available.",
-        );
-
-        return;
-      }
-
-      searchHandled.current =
-        target;
-
-      show({
-        ...selected,
-
-        path,
-
-        location,
-      });
-
-      msg("");
-    } catch {
-      if (active) {
-        msg(
-          "Unable to open PDF. Please try again.",
-        );
+        msg("");
+      } catch {
+        if (active) {
+          msg("Unable to open PDF. Please try again.");
+        }
       }
     }
-  }
 
-  void openSearchPdf();
+    void openSearchPdf();
 
-  return () => {
-    active = false;
-  };
-}, [
-  direct,
-  searchPdfId,
-  path,
-  course,
-  dir,
-]);
-
-// ==========================================
-// UPDATE LOCAL READING STATE
-// ==========================================
-
-function update(
-  f: Item,
-
-  change: Partial<Reading>
-) {
-  set((old) => {
-    const next =
-      new Map(old);
-
-    const previous =
-      old.get(f._id);
-
-    const current: Reading = {
-      saved: false,
-
-      savedAt: 0,
-
-      page: 0,
-
-      total: 0,
-
-      readAt: 0,
-
-      ...f,
-
-      ...previous,
-
-      ...change,
+    return () => {
+      active = false;
     };
+  }, [direct, searchPdfId, path, course, dir]);
 
-    next.set(
-      f._id,
+  // ==========================================
+  // UPDATE LOCAL READING STATE
+  // ==========================================
 
-      current
-    );
+  function update(
+    f: Item,
 
-    return next;
-  });
-}
+    change: Partial<Reading>,
+  ) {
+    set((old) => {
+      const next = new Map(old);
+
+      const previous = old.get(f._id);
+
+      const current: Reading = {
+        saved: false,
+
+        savedAt: 0,
+
+        page: 0,
+
+        total: 0,
+
+        readAt: 0,
+
+        ...f,
+
+        ...previous,
+
+        ...change,
+      };
+
+      next.set(
+        f._id,
+
+        current,
+      );
+
+      return next;
+    });
+  }
 
   // ========================================
   // Add / Remove Bookmark
@@ -1064,7 +1035,11 @@ function update(
 
     save,
 
-    open: show,
+    open: (file: Item, page?: number) => {
+      setSearchPage(page);
+
+      show(file);
+    },
 
     busy,
   };
@@ -1319,9 +1294,11 @@ function update(
           close={() => {
             show(undefined);
 
+            setSearchPage(undefined);
+
             nav.clear();
           }}
-          start={history.get(pdf._id)?.page || 1}
+          start={searchPage ?? (history.get(pdf._id)?.page || 1)}
           progress={(page, total) =>
             progress(
               pdf,
