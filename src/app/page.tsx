@@ -205,15 +205,21 @@ export default function Home() {
       }
     }, 5000);
 
-    function refresh() {
+    const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+    function syncTheme() {
+      let preference = null;
       try {
-        setDark(
-          localStorage.getItem("sm-theme") === "dark"
-        );
+        preference = localStorage.getItem("sm-theme");
       } catch {
-        // Browser storage may be disabled.
+        // Follow the OS when storage is unavailable.
       }
+      setDark(preference === "dark" || (preference !== "light" && systemTheme.matches));
+    }
+    systemTheme.addEventListener("change", syncTheme);
+    window.addEventListener("storage", syncTheme);
 
+    function refresh() {
+      syncTheme();
       api<Session>("/auth/get-session")
         .then((data) => {
           if (active) {
@@ -261,6 +267,8 @@ export default function Home() {
 
     return () => {
       active = false;
+      systemTheme.removeEventListener("change", syncTheme);
+      window.removeEventListener("storage", syncTheme);
 
       window.clearTimeout(timer);
 
@@ -279,7 +287,9 @@ export default function Home() {
   ) => f === "All" || c.type === f;
 
   const clean = (s: string) =>
-    s.toLowerCase().replace(/\s/g, "");
+    s.normalize("NFC").toLowerCase()
+      .replace(/[০-৯]/g, digit => String("০১২৩৪৫৬৭৮৯".indexOf(digit)))
+      .replace(/\s/g, "");
 
   const stats = [
     [
@@ -434,10 +444,11 @@ export default function Home() {
               onClick={() => {
                 setDark(!dark);
 
-                localStorage.setItem(
-                  "sm-theme",
-                  dark ? "light" : "dark"
-                );
+                try {
+                  localStorage.setItem("sm-theme", dark ? "light" : "dark");
+                } catch {
+                  // Keep the current page usable with storage blocked.
+                }
               }}
             >
               {dark ? (

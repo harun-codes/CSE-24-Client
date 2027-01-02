@@ -426,28 +426,54 @@ export default function DashboardShell({
   // ========================================
   // NAVIGATION
   // ========================================
-  function select(id: Tab) {
+  function navigate(id: Tab, v: View = "Browse", targetId = "", replace = false) {
     setOpen(false);
     drawer.current?.close();
-    setTarget("");
-    setView("Browse");
+    setTarget(targetId);
+    setView(v);
     setTab(id);
+    const url = new URL(window.location.href);
+    url.hash = "";
+    if (id === "overview") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", id);
+    if (id === "materials" && v !== "Browse") url.searchParams.set("view", v);
+    else url.searchParams.delete("view");
+    if (url.href !== location.href) {
+      if (replace) history.replaceState(null, "", url.href);
+      else history.pushState(null, "", url.href);
+    }
     window.scrollTo(0, 0);
   }
-  function visit(v: View, id = "") {
-    select("materials");
-    setView(v);
-    setTarget(id);
+  function select(id: Tab) {
+    navigate(id);
   }
-  // Restore a validated course or material target from the home assistant.
+  function visit(v: View, id = "") {
+    navigate("materials", v, id);
+  }
   useEffect(() => {
-    if (admin) return;
-    const target = window.location.hash.match(/^#study-chat\/(course:[a-f0-9]{24}(?::[\w-]{1,128}:[a-f0-9]{24})?)$/i);
-    if (!target) return;
-    window.history.replaceState(window.history.state, "", location.pathname + location.search);
-    setTab("materials");
-    setView("Browse");
-    setTarget(target[1]);
+    // Only restore sections in the current role's menu. Notice hashes belong to NotificationBell.
+    const menu = sections.flatMap(([, items]) => items);
+    const path = location.pathname;
+    function restore() {
+      if (location.pathname !== path) return;
+      const chat = !admin && location.hash.match(/^#study-chat\/(course:[a-f0-9]{24}(?::[\w-]{1,128}:[a-f0-9]{24})?)$/i);
+      if (chat) {
+        navigate("materials", "Browse", chat[1], true);
+        return;
+      }
+      const params = new URLSearchParams(location.search);
+      const requested = params.get("tab");
+      const id = menu.find(item => item[2] === requested)?.[2] ?? "overview";
+      const v = menu.find(item => item[2] === id && item[3] === params.get("view"))?.[3];
+      drawer.current?.close();
+      setOpen(false);
+      setTarget("");
+      setTab(id);
+      setView(v ?? "Browse");
+    }
+    restore();
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
   }, [admin]);
   function browse(id: string) {
     visit("Browse", id);

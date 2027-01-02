@@ -362,7 +362,12 @@ export default function StudentOverview({
   );
 
   const news = useFeed<Page<Row>>(
-    "/study/notices?view=live&page=1",
+    "/study/notices?view=bulletins&page=1",
+    now,
+  );
+
+  const assignments = useFeed<Page<Row>>(
+    "/study/notices?view=live&category=Assignment&page=1",
 
     now,
   );
@@ -697,7 +702,13 @@ export default function StudentOverview({
           "
         />
       </section>
-        {deadlines[0] && (
+        {tasks.state || exams.state ? (
+          <div className={panel}>
+            <strong>Next up</strong>
+            {tasks.state && <div className={note}>Assignments · {tasks.state}</div>}
+            {exams.state && <div className={note}>Exams · {exams.state}</div>}
+          </div>
+        ) : deadlines[0] && (
           <button type="button" onClick={() => select(deadlines[0].tab)}
             className="grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-2xl border border-indigo-200 sm:grid-cols-[auto_minmax(0,1fr)_auto] bg-indigo-50 p-4 text-left hover:border-indigo-400 dark:border-indigo-800 dark:bg-indigo-950">
             <Clock3 size={21} aria-hidden="true" className="text-indigo-600 dark:text-indigo-300" />
@@ -775,9 +786,9 @@ export default function StudentOverview({
               select("notices")
             }
           >
-            {news.state ??
-              ((news.data?.rows ?? []).filter(r => r.category === "Assignment").length ? (
-                (news.data?.rows ?? []).filter(r => r.category === "Assignment")
+            {assignments.state ??
+              ((assignments.data?.rows ?? []).filter(r => r.category === "Assignment").length ? (
+                (assignments.data?.rows ?? []).filter(r => r.category === "Assignment")
                   .slice(0, 3)
                   .map((r) => (
                     <button

@@ -68,7 +68,7 @@ export function Install() {
         }
 
         alert(
-          "Android: Chrome menu → Install and create shortcut → Install.\\n\\niPhone: Safari → Share → Add to Home Screen.\\n\\nDesktop: Use the install icon if available."
+          "Android: Chrome menu → Install and create shortcut → Install.\n\niPhone: Safari → Share → Add to Home Screen.\n\nDesktop: Use the install icon if available."
         );
       }}
     >

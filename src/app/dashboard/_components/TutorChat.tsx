@@ -407,27 +407,23 @@ export default function TutorChat({
       lang: last?.plan.lang || "en",
     });
   }
+  // Keep a longer Gemini draft intact when switching to quick search.
+  const tooLong = q.length > (ai ? 500 : 100);
   function submit() {
+    if (tooLong) return;
     const input = q.trim();
-    const which = [
-      "first",
-      "second",
-      "third",
-      "fourth",
-      "fifth",
-      "sixth",
-    ].findIndex((w, i) =>
-      [w, ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ"][i]].some((x) =>
-        input.toLowerCase().startsWith(x),
-      ),
-    );
-    const index = /^[1-6১-৬]$/.test(input)
-      ? "123456".indexOf(input) >= 0
-        ? Number(input) - 1
-        : "১২৩৪৫৬".indexOf(input)
-      : which;
+    const command = input.toLowerCase().normalize("NFC").replace(/\s+/g, " ");
+    const action = /^(?:open|ওপেন|খোলো|খুলে দাও) (.+)$/.exec(command)?.[1]
+      ?? /^(.+?) (?:open|ওপেন|খোলো|খুলে দাও)$/.exec(command)?.[1];
+    const token = (action ?? command).replace(/(?: নম্বর)?টা$| নম্বর$/u, "");
+    const index = /^[1-6১-৬]$/.test(token)
+      ? "123456১২৩৪৫৬".indexOf(token) % 6
+      : ["first", "second", "third", "fourth", "fifth", "sixth"].findIndex(
+          (word, i) => word === token ||
+            ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম", "ষষ্ঠ"][i].normalize("NFC") === token,
+        );
     const target = last?.data?.rows[index];
-    if (target && (input.length === 1 || /open|ওপেন|খোলো|খুলে/i.test(input))) {
+    if (target && (action || /^[1-6১-৬]$/.test(command))) {
       type("");
       void visit(target);
       return;
@@ -731,7 +727,6 @@ export default function TutorChat({
                     onChange={(e) => {
                       mode(e.target.checked);
                       consent(false);
-                      type("");
                     }}
                   />{" "}
                   Gemini search
@@ -792,14 +787,16 @@ export default function TutorChat({
                 <button
                   aria-label="Send message"
                   className="rounded-xl bg-indigo-600 px-4 text-white disabled:opacity-40"
-                  disabled={disabled || !q.trim() || (ai && !agree)}
+                  disabled={disabled || tooLong || !q.trim() || (ai && !agree)}
                   onClick={submit}
                 >
                   <Send size={19} />
                 </button>
               </div>
               <p className="flex justify-between text-xs opacity-75">
-                <span>Saved locally · Verify details in the source.</span>
+                {tooLong ? (
+                  <span role="alert">Shorten to 100 characters or turn Gemini back on.</span>
+                ) : <span>Saved locally · Verify details in the source.</span>}
                 <span>
                   {q.length}/{ai ? 500 : 100}
                 </span>

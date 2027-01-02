@@ -157,7 +157,8 @@ async function send<T>(
   if (!response.ok) {
     const code = response.status;
     if (
-      path.startsWith("/admin/academics/") &&
+      (path.startsWith("/admin/academics/") ||
+        /^\/admin\/notice-board\/[a-f0-9]{24}$/i.test(path)) &&
       [400, 404, 409].includes(code)
     ) {
       let message = "";
@@ -168,7 +169,9 @@ async function send<T>(
 
       throw Error(
         (typeof message === "string" && message) ||
-        "Refresh and check the academic record."
+        (path.startsWith("/admin/notice-board/")
+          ? "Refresh notices and check the draft."
+          : "Refresh and check the academic record.")
       );
     }
 
