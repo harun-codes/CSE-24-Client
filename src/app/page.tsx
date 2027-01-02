@@ -1,4 +1,5 @@
 "use client";
+import { Account, Resources, Footer, dashboard, type Member } from "./HomeTools";
 import dynamic from "next/dynamic";
 const HomeTutor = dynamic(() => import("./dashboard/_components/TutorChat").then(m => m.HomeTutor), { ssr: false });
 import { Install } from "@/app/Device";
@@ -45,12 +46,6 @@ type Course = {
   type: "Theory" | "Sessional";
 };
 
-type Session = {
-  user: {
-    name: string;
-  };
-} | null;
-
 // Course Icons
 
 const icons: Record<string, typeof Database> = {
@@ -67,35 +62,12 @@ const icons: Record<string, typeof Database> = {
 // Navigation
 
 const links = [
+  ["home", "Home"],
   ["catalog", "Courses"],
-  ["features", "Features"],
+  ["features", "Student resources"],
   ["join", "How it works"],
   ["faq", "FAQ"],
 ];
-
-// Semester Statistics
-
-
-
-// Features
-
-const features = [
-  [
-    "Course library",
-    "Lecture slides, lab sheets and notes grouped by course.",
-    Library,
-  ],
-  [
-    "Question bank",
-    "Past papers organised by batch and exam.",
-    BookOpen,
-  ],
-  [
-    "Academic calendar",
-    "Class changes, exam dates and assignment deadlines.",
-    Clock,
-  ],
-] as const;
 
 // Frequently Asked Questions
 
@@ -156,8 +128,7 @@ export default function Home() {
   const [open, setOpen] =
     useState(false);
 
-  const [session, setSession] =
-    useState<Session>();
+  const [user, setUser] = useState<Member | null>();
 
   const [courses, setCourses] =
     useState<Course[]>();
@@ -218,19 +189,25 @@ export default function Home() {
     systemTheme.addEventListener("change", syncTheme);
     window.addEventListener("storage", syncTheme);
 
-    function refresh() {
+    let generation = 0;
+    async function refresh() {
       syncTheme();
-      api<Session>("/auth/get-session")
-        .then((data) => {
-          if (active) {
-            setSession(data);
-          }
-        })
-        .catch(() => {
-          if (active) {
-            setSession(undefined);
-          }
-        });
+      const id = ++generation;
+      setUser(undefined);
+      try {
+        const session = await api<{user?:{name:string}} | null>("/auth/get-session");
+        if (!active || id !== generation) return;
+        if (!session?.user) { setUser(null); return; }
+        const member = await api<Member>("/account/status", undefined, true);
+        if (!active || id !== generation) return;
+        setUser(member);
+        if (dashboard(member)) {
+          const profile = await api<{avatar?:string}>("/profile",undefined,true).catch(()=>null);
+          if (active && id === generation && profile?.avatar) setUser({...member,avatar:profile.avatar});
+        }
+      } catch {
+        if (active && id === generation) setUser(null);
+      }
     }
 
     function restored(e: PageTransitionEvent) {
@@ -352,23 +329,10 @@ export default function Home() {
 
   // Account Information
 
-  const account = Boolean(
-    session?.user
-  );
-
-  const action = account
-    ? "/account"
-    : "/register";
-
-  const name =
-    session?.user.name.trim() || "";
-
-  const initials = name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((s) => s[0])
-    .join("")
-    .toUpperCase();
+  const account = Boolean(user);
+  const base = dashboard(user);
+  const action = base || (account ? "/account" : "/register");
+  const name = user?.name?.trim().split(/\s+/)[0] || "there";
 
   // Brand
 
@@ -381,7 +345,10 @@ export default function Home() {
         <BookOpen />
       </span>
 
-      StudyMate
+      <span className="flex flex-col gap-1 leading-none">
+        StudyMate
+        <span className="text-[11px] font-semibold tracking-wide text-indigo-600 dark:text-indigo-300">By Harun</span>
+      </span>
     </a>
   );
 
@@ -394,7 +361,7 @@ export default function Home() {
       {/* Navbar */}
 
       <header
-        className="sticky top-0 z-10 border-b border-[#e2e5f0] dark:border-[#34415e] bg-white dark:bg-[#172039]"
+        className="sticky top-0 z-30 border-b border-[#e2e5f0] dark:border-[#34415e] bg-white/95 backdrop-blur dark:bg-[#172039]/95"
         onKeyDown={(e) => {
           if (e.key === "Escape" && open) {
             menuButton.current?.focus();
@@ -403,32 +370,32 @@ export default function Home() {
         }}
       >
         <nav
-          className="m-auto w-[min(1120px,91%)] flex items-center justify-between gap-3 h-[73px] text-[13px] phone:h-[62px]"
+          className="m-auto w-[min(1120px,91%)] flex items-center justify-between gap-2 h-[73px] text-[13px] phone:h-[62px]"
           aria-label="Main"
         >
           {brand}
 
           <div
-            className="flex items-center gap-[30px] text-[14px] font-semibold compact:max-h-[75dvh] compact:overflow-y-auto compact:hidden compact:data-[open=true]:grid compact:absolute compact:inset-x-0 compact:top-full compact:gap-5 compact:px-[6%] compact:py-6 compact:shadow-[0_14px_24px_#1112] compact:bg-white compact:dark:bg-[#172039]"
+            className="flex items-center gap-5 text-[14px] font-semibold max-[1080px]:max-h-[75dvh] max-[1080px]:overflow-y-auto max-[1080px]:hidden max-[1080px]:data-[open=true]:grid max-[1080px]:absolute max-[1080px]:inset-x-0 max-[1080px]:top-full max-[1080px]:gap-5 max-[1080px]:px-[6%] max-[1080px]:py-6 max-[1080px]:shadow-[0_14px_24px_#1112] max-[1080px]:bg-white max-[1080px]:dark:bg-[#172039]"
             id="links"
             data-open={open}
           >
             <Install />
 
-            {links.map(([id, label]) => (
+            {links.filter(([id])=>id!=="features" || base).map(([id, label]) => (
               <a
                 className={navigationLink}
                 key={id}
                 href={"#" + id}
                 onClick={() => setOpen(false)}
               >
-                {label}
+                {id==="features" && user?.role==="admin" ? "Manage" : label}
               </a>
             ))}
 
             {!account && (
               <a
-                className={`hidden compact:flex ${navigationLink}`}
+                className={`hidden max-[1080px]:flex ${navigationLink}`}
                 href="/login"
               >
                 Sign in
@@ -436,7 +403,7 @@ export default function Home() {
             )}
           </div>
 
-          <div className="flex items-center gap-5 font-semibold phone:gap-2.5">
+          <div className="flex items-center gap-5 font-semibold phone:gap-1.5">
             <button
               className="grid min-h-10 min-w-8 cursor-pointer place-items-center"
               aria-label="Toggle theme"
@@ -460,31 +427,18 @@ export default function Home() {
 
             {!account && (
               <a
-                className={`compact:hidden ${navigationLink}`}
+                className={`max-[1080px]:hidden ${navigationLink}`}
                 href="/login"
               >
                 Sign in
               </a>
             )}
 
-            <a
-              className={`${callToAction} phone:p-[9px] phone:text-[12px]`}
-              href={action}
-              title={name || undefined}
-            >
-              {name && (
-                <b className="rounded-full bg-white text-[#4338ca] text-[11px] px-[5px] py-[3px] phone:hidden">
-                  {initials}
-                </b>
-              )}
-
-              {account
-                ? "My account"
-                : "Register"}
-            </a>
+            {user ? <Account user={user} closeNav={()=>setOpen(false)}/> :
+              <a className={callToAction+" phone:px-2 phone:py-2 phone:text-xs"} href="/register">Register</a>}
 
             <button
-              className="hidden cursor-pointer compact:flex"
+              className="hidden cursor-pointer max-[1080px]:flex"
               ref={menuButton}
               aria-label={open ? "Close menu" : "Menu"}
               aria-controls="links"
@@ -500,33 +454,27 @@ export default function Home() {
       <main className="m-auto w-[min(1120px,91%)]">
         {/* Hero Section */}
 
-        <section className="bg-[#eeedff] dark:bg-[#252950] mt-8 rounded-[26px] px-[5%] py-[46px] bg-[url(/books.svg)] bg-no-repeat bg-position-[95%_center] bg-size-[44%_auto] motion-safe:animate-intro phone:mt-[18px] phone:py-[26px] phone:bg-position-[right_28%] phone:bg-size-[32%]">
+        <section className="border border-indigo-100 bg-[#eeedff] dark:border-indigo-900 dark:bg-[#252950] mt-8 rounded-[26px] px-[5%] py-[46px] bg-[url(/books.svg)] bg-no-repeat bg-position-[95%_center] bg-size-[44%_auto] motion-safe:animate-intro phone:mt-[18px] phone:py-[26px] phone:bg-none">
+          <img src="/books.svg" alt="" width={160} height={94} className="mx-auto mb-5 hidden phone:block"/>
           <div className={courseLabel}>
             HSTU CSE 24
           </div>
 
-          <h1 className="font-display font-extrabold tracking-[-0.035em] my-[13px] text-[clamp(38px,4.7vw,60px)] leading-[1.08] phone:text-[clamp(26px,7vw,38px)]">
-            Your semester,
-
-            <br />
-
-            <em className={`not-italic ${accentText}`}>
-              in one place.
-            </em>
+          <h1 className="font-display font-extrabold tracking-[-0.035em] my-[13px] max-w-[54%] phone:max-w-full text-[clamp(38px,4.7vw,60px)] leading-[1.08] phone:text-[clamp(26px,7vw,38px)]">
+            {base ? <>Welcome back,<br/><em className={accentText+" not-italic wrap-anywhere"}>{name}!</em></>
+              : <>Your semester,<br/><em className={accentText+" not-italic"}>in one place.</em></>}
           </h1>
 
           <p className={`${mutedText} mb-[21px] max-w-[min(400px,48%)] text-[16px] phone:max-w-full phone:text-[14px]`}>
-            Browse courses, find lecture PDFs and keep track of assignments and exams.
+            {base ? "Pick up where you left off and check your latest academic updates." : "Browse courses, find lecture PDFs and keep track of assignments and exams."}
           </p>
 
-          <a
-            className={callToAction}
-            href="#catalog"
-          >
-            Explore courses
-
-            <ArrowRight size={17} />
-          </a>
+          <div className="flex flex-wrap items-center gap-4">
+            <a className={callToAction} href={base || "#catalog"}>{base ? "Go to dashboard" : "Explore courses"}<ArrowRight size={17}/></a>
+            <a className={accentText+" text-sm font-bold"} href={base ? "#catalog" : action}>
+              {base ? "Explore courses" : account ? "Account status" : "Get started"}
+            </a>
+          </div>
         </section>
 
         {/* Semester Statistics */}
@@ -695,7 +643,7 @@ export default function Home() {
                   </strong>
 
                   <span className={`${mutedText} mt-auto text-[13px]`}>
-                    {c.type} · {c.credits} credits
+                    <span className="mr-2 inline-block rounded-md bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-800 group-even:bg-teal-50 group-even:text-teal-900">{c.type}</span>{c.credits} credits
                   </span>
                 </button>
               );
@@ -703,43 +651,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Features */}
-
-        <section
-          className={sectionSpacing}
-          id="features"
-        >
-          <p className={courseLabel}>
-            STUDENT RESOURCES
-          </p>
-
-          <h2 className={heading}>
-            Study tools for CSE 24
-          </h2>
-
-          <div className={featureGrid}>
-            {features.map(
-              ([title, desc, Icon]) => (
-                <article
-                  className={featureCard}
-                  key={title}
-                >
-                  <Icon className={accentText} />
-
-                  <h3 className="mt-3 mb-[5px] text-[18px] font-bold">
-                    {title}
-                  </h3>
-
-                  <p className={mutedText}>
-                    {desc}
-                  </p>
-                </article>
-              )
-            )}
-          </div>
-        </section>
-
-        {/* How It Works */}
+        {base && <Resources base={base}/>}
 
         <section
           className={sectionSpacing}
@@ -819,32 +731,17 @@ export default function Home() {
             href={action}
           >
             {account
-              ? "My account"
+              ? base ? "Go to dashboard" : "Account status"
               : "Create account"}
 
             <ArrowRight size={17} />
           </a>
         </div>
 
-        {/* Footer */}
-
-        <footer className="flex items-center justify-between gap-5 font-semibold compact:flex-col compact:text-center py-10 text-[13px] text-[#54617a] dark:text-[#bbc6df]">
-          {brand}
-
-          <span>
-            HSTU CSE 24 · Student initiative
-          </span>
-
-          <a
-            className={navigationLink}
-            href="#home"
-          >
-            Back to top ↑
-          </a>
-        </footer>
+        <Footer brand={brand} base={base}/>
       </main>
 
-      {account && <HomeTutor />}
+      {base === "/dashboard" && <HomeTutor />}
       {/* Course Details Modal */}
 
       <dialog
@@ -886,6 +783,10 @@ export default function Home() {
                 </>
               )}
             </p>
+            <a className={callToAction} href={base ? base+"?tab=materials" : account ? "/account" : "/login"}>
+              {base ? "View study materials" : account ? "Check account status" : "Sign in to access materials"}
+              <ArrowRight size={16}/>
+            </a>
           </>
         )}
       </dialog>

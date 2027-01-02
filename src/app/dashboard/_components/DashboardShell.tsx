@@ -30,7 +30,6 @@ import {
   X,
   Sun,
   Moon,
-  ChevronDown,
   BookOpenCheck,
   NotebookPen,
   History,
@@ -258,13 +257,10 @@ export default function DashboardShell({
   const [night, setNight] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [open, setOpen] = useState(false);
   // ========================================
   // REFERENCES
   // ========================================
   const drawer = useRef<HTMLDialogElement>(null);
-  const account = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
   const dark = mode === "system" ? night : mode === "dark";
   // ==========================================
   // APPLY ADMIN DEFAULT THEME
@@ -363,7 +359,6 @@ export default function DashboardShell({
     };
     const close = () => {
       drawer.current?.close();
-      setOpen(false);
     };
     sync();
     try {
@@ -380,31 +375,6 @@ export default function DashboardShell({
       desktop.removeEventListener("change", close);
     };
   }, []);
-  // ========================================
-  // ACCOUNT DROPDOWN
-  // ========================================
-  useEffect(() => {
-    if (!open) return;
-    function outside(event: Event) {
-      if (!account.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-    function esc(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setOpen(false);
-        trigger.current?.focus();
-      }
-    }
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("focusin", outside);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("focusin", outside);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
   // ========================================
   // THEME CHANGE
   // ========================================
@@ -427,7 +397,6 @@ export default function DashboardShell({
   // NAVIGATION
   // ========================================
   function navigate(id: Tab, v: View = "Browse", targetId = "", replace = false) {
-    setOpen(false);
     drawer.current?.close();
     setTarget(targetId);
     setView(v);
@@ -466,7 +435,6 @@ export default function DashboardShell({
       const id = menu.find(item => item[2] === requested)?.[2] ?? "overview";
       const v = menu.find(item => item[2] === id && item[3] === params.get("view"))?.[3];
       drawer.current?.close();
-      setOpen(false);
       setTarget("");
       setTab(id);
       setView(v ?? "Browse");
@@ -484,7 +452,6 @@ export default function DashboardShell({
   // ========================================
   async function logout() {
     if (busy) return;
-    setOpen(false);
     drawer.current?.close();
     setBusy(true);
     setError("");
@@ -793,53 +760,10 @@ if (!admin && site?.maintenance) {
           >
             {dark ? <Sun size={20} /> : <Moon size={20} />}
           </button>
-          {/* ACCOUNT MENU */}
-          <div ref={account} className="relative min-w-0">
-            <button
-              type="button"
-              ref={trigger}
-              className={btn + " sm:max-w-56"}
-              aria-label="Account menu"
-              aria-expanded={open}
-              onClick={() => setOpen(!open)}
-            >
-              {photo}
-              <span className="hidden truncate md:block">{name}</span>
-              <ChevronDown size={16} className="hidden shrink-0 sm:block" />
-            </button>
-            {open && (
-              <div
-                className={
-                  panel +
-                  " absolute right-0 top-full mt-2" +
-                  " max-h-[calc(100dvh-5rem)] w-64 max-w-[92vw]" +
-                  " overflow-y-auto rounded-2xl border p-2 shadow-xl"
-                }
-              >
-                <div className="flex items-center gap-3 px-2 py-3">
-                  {photo}
-                  {identity}
-                </div>
-                <button
-                  type="button"
-                  className={row}
-                  onClick={() => select("profile")}
-                >
-                  <User size={18} />
-                  <span className="flex-1">My profile</span>
-                </button>
-                <button
-                  type="button"
-                  className={row}
-                  onClick={() => select("settings")}
-                >
-                  <Settings size={18} />
-                  <span className="flex-1">Settings</span>
-                </button>
-                {signout()}
-              </div>
-            )}
-          </div>
+          <button className={btn+" sm:max-w-48"} type="button" aria-label="Open profile" onClick={()=>select("profile")}>
+            {photo}
+            <span className="hidden truncate md:block">{name}</span>
+          </button>
         </header>
         {/* UNIVERSAL BOOKMARK PROVIDER */}
         <BookmarkProvider admin={admin}>
