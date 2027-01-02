@@ -720,7 +720,7 @@ if (!admin && site?.maintenance) {
           className={
             panel +
             " sticky top-0 z-30 flex min-h-16 items-center" +
-            " gap-1 border-b px-2 sm:gap-3 sm:px-5"
+            " gap-0 border-b px-1 min-[380px]:gap-1 min-[380px]:px-2 sm:gap-3 sm:px-5"
           }
         >
           <button
@@ -743,10 +743,10 @@ if (!admin && site?.maintenance) {
             <PanelLeft />
           </button>
           <div className="min-w-0 flex-1">
-            <p className={muted + " truncate"}>
+            <p className={muted + " hidden truncate min-[380px]:block"}>
               {admin ? "Admin" : "Student"} dashboard
             </p>
-            <p aria-live="polite" aria-atomic="true" className="truncate font-display text-sm font-bold sm:text-base">
+            <p aria-live="polite" aria-atomic="true" className="line-clamp-2 wrap-anywhere font-display text-[13px] font-bold leading-tight min-[380px]:text-sm sm:text-base">
               {title}
             </p>
           </div>

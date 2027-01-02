@@ -50,7 +50,7 @@ type Turn = { q: string; plan: Plan; data?: Reply };
 type Chat = { id: string; turns: Turn[] };
 type Status = { uid: string; left: number; enabled: boolean };
 const pill =
-  "inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold hover:border-indigo-500 disabled:opacity-50 dark:border-slate-700";
+  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold hover:border-indigo-500 disabled:opacity-50 dark:border-slate-700";
 const types = Object.keys(labels) as Kind[];
 const fmt = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Dhaka",
@@ -181,8 +181,15 @@ export default function TutorChat({
       viewport.removeEventListener("scroll", resize);
     };
   }, [open]);
-  const end = useRef<HTMLDivElement>(null),
-    lock = useRef(false),
+  const feed = useRef<HTMLDivElement>(null);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open) panel.current?.querySelector<HTMLButtonElement>('button[aria-label="Minimize chat"]')?.focus({preventScroll:true});
+    else if (wasOpen.current) launcher.current?.focus({preventScroll:true});
+    wasOpen.current = open;
+  }, [open]);
+  const lock = useRef(false),
     owner = useRef("");
   const turns = chats.find((c) => c.id === current)?.turns || [];
   const last = turns.at(-1);
@@ -215,7 +222,12 @@ export default function TutorChat({
     };
   }, [open, reload]);
   useEffect(() => {
-    if (open && status && !history) end.current?.scrollIntoView({ block: "nearest" });
+    const box = feed.current;
+    if (!open || !box) return;
+    if (!status || history || (!last && !busy && !msg)) { box.scrollTop = 0; return; }
+    if (busy || msg) { box.scrollTop = box.scrollHeight; return; }
+    const article = box.querySelector("article:last-of-type");
+    if (article) box.scrollTop += article.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
   }, [open, status, history, last, busy, msg]);
   useEffect(() => {
     if (!open) return;
@@ -461,6 +473,7 @@ export default function TutorChat({
       </dialog>
       {!open ? (
         <button
+          ref={launcher}
           aria-label="Open StudyMate AI"
           onClick={() => {
             say("");
@@ -468,7 +481,7 @@ export default function TutorChat({
             view(false);
             toggle(true);
           }}
-          className={(home ? "bottom-[calc(1rem+env(safe-area-inset-bottom))] " : "bottom-[calc(5.4rem+env(safe-area-inset-bottom))] ") + "fixed right-4 z-40 flex items-center gap-2 rounded-full bg-indigo-600 p-4 font-bold text-white shadow-xl motion-safe:transition hover:bg-indigo-700 sm:right-6 lg:bottom-6"}
+          className={(home ? "bottom-[calc(1rem+env(safe-area-inset-bottom))] " : "bottom-[calc(var(--study-nav-height,76px)+12px)] ") + "fixed right-4 z-40 flex items-center gap-2 rounded-full bg-indigo-600 p-4 font-bold text-white shadow-xl motion-safe:transition hover:bg-indigo-700 sm:right-6 lg:bottom-6"}
         >
           <Sparkles size={22} />
           <span className="hidden sm:inline">StudyMate AI</span>
@@ -488,7 +501,7 @@ export default function TutorChat({
             <Sparkles />
             <div className="flex-1">
               <strong className="text-lg">StudyMate AI</strong>
-              <p className="text-xs">Your personal academic assistant</p>
+              <p className="text-xs [@media(max-height:480px)]:hidden">Your personal academic assistant</p>
             </div>
             <button
               aria-label="Minimize chat"
@@ -526,7 +539,7 @@ export default function TutorChat({
             )}
           </nav>}
           {status && warning && <p role="alert">{warning}</p>}
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-slate-50 p-4 dark:bg-slate-950">
+          <div ref={feed} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-slate-50 p-4 dark:bg-slate-950">
             {!status ? (
               <div role="status" className="space-y-3 p-3 text-center">
                 <p>{msg || "Connecting to StudyMate…"}</p>
@@ -561,7 +574,7 @@ export default function TutorChat({
               <>
                 {!last && (
                   <div>
-                    <h3 className="mb-1 text-xl font-bold">
+                    <h3 className="mb-1 wrap-anywhere text-xl font-bold">
                       Hello, {name.split(" ")[0]}!
                     </h3>
                     <p>What would you like to find today?</p>
@@ -678,7 +691,7 @@ export default function TutorChat({
                 <div role="status">
                   {busy && (
                     <span className="flex gap-2">
-                      <LoaderCircle className="animate-spin" size={18} />
+                      <LoaderCircle className="motion-safe:animate-spin" size={18} />
                       {pendingSearch.current ? "Waiting for results · no AI usage" : "Searching with Gemini…"}
                     </span>
                   )}
@@ -703,13 +716,13 @@ export default function TutorChat({
                     </button>
                   )}
                 </div>
-                <div ref={end} />
+
               </>
             )}
           </div>
           {status && !history && (
             <footer className="space-y-2 border-t border-slate-200 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))] dark:border-slate-700">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
                 <label>
                   <input
                     type="checkbox"
@@ -749,14 +762,15 @@ export default function TutorChat({
               )}
               <div className="flex gap-2">
                 <textarea
-                  className="min-w-0 flex-1 resize-none rounded-xl border border-slate-300 bg-transparent px-3 py-2 text-base"
+                  className="min-h-11 min-w-0 flex-1 resize-none [field-sizing:content] max-h-24 rounded-xl border border-slate-300 bg-transparent px-3 py-2 text-base"
                   aria-label="Search message"
+                  enterKeyHint="send"
                   rows={1}
                   maxLength={ai ? 500 : 100}
                   placeholder={
                     ai
-                      ? "এই সপ্তাহের পরীক্ষা খুঁজে দাও"
-                      : "Keyword or course code · CSE 303"
+                      ? "পরীক্ষা খুঁজে দাও"
+                      : "Course code or keyword"
                   }
                   disabled={disabled}
                   value={q}

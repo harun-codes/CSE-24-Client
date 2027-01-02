@@ -117,7 +117,7 @@ export function Empty({
     <div
       className={
         panel +
-        " text-center motion-safe:animate-intro"
+        " text-center wrap-anywhere motion-safe:animate-intro"
       }
     >
       <Inbox className="mx-auto mb-3 text-indigo-500" />
@@ -134,7 +134,7 @@ export function Empty({
           type="button"
           className={
             btn +
-            " mt-2 bg-indigo-100 text-indigo-900"
+            " mt-2 bg-indigo-100 text-indigo-900 dark:bg-indigo-950 dark:text-indigo-200"
           }
           onClick={reset}
         >
@@ -194,8 +194,8 @@ export function Notice({
         "flex items-center gap-2 rounded-xl px-3 text-sm motion-safe:animate-intro " +
         (
           success
-            ? "bg-emerald-100 text-emerald-900"
-            : "bg-rose-100 text-rose-900"
+            ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+            : "bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200"
         )
       }
     >
@@ -212,7 +212,7 @@ export function Notice({
         type="button"
         aria-label="Dismiss message"
         onClick={() => hide(true)}
-        className="grid size-11 place-items-center"
+        className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-black/5 dark:hover:bg-white/10"
       >
         <X size={16} />
       </button>

@@ -135,8 +135,8 @@ export default function MobileBottomNav({
 
     function resize() {
       if (bar && gap) {
-        gap.style.height =
-          bar.offsetHeight + "px";
+        gap.style.height = bar.offsetHeight + "px";
+        document.documentElement.style.setProperty("--study-nav-height", gap.style.height);
       }
     }
 
@@ -149,6 +149,7 @@ export default function MobileBottomNav({
 
     return () => {
       observer.disconnect();
+      document.documentElement.style.removeProperty("--study-nav-height");
     };
   }, []);
 
@@ -216,7 +217,7 @@ export default function MobileBottomNav({
                     text-slate-600
                     focus-visible:outline-2
                     focus-visible:outline-indigo-500
-                    aria-[current=page]:text-indigo-700
+                    aria-[current=page]:font-bold aria-[current=page]:text-indigo-700
                     dark:text-slate-300
                     dark:aria-[current=page]:text-indigo-300
                   "
@@ -250,7 +251,7 @@ export default function MobileBottomNav({
                     className="
                       max-w-full
                       text-center
-                      text-[11px]
+                      text-[clamp(11px,3vw,13px)]
                       leading-tight
                       font-semibold
                       wrap-anywhere

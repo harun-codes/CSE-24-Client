@@ -188,7 +188,7 @@ function Stats({ items }: { items: Stat[] }) {
 
           {/* Statistics value */}
 
-          <dd className="mt-1 text-2xl font-bold tabular-nums">{value}</dd>
+          <dd className="mt-1 text-2xl font-bold tracking-tight tabular-nums">{value}</dd>
         </div>
       ))}
     </dl>
@@ -220,6 +220,14 @@ function AdminOverview({ select }: { select: Select }) {
 
   return (
     <section className="space-y-4">
+      {pending.length > 0 && (
+        <button onClick={() => select("approval")} type="button"
+          className="flex w-full items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-left font-semibold text-amber-950 hover:border-amber-500 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+          <Clock size={20} aria-hidden="true" />
+          <span className="flex-1">{pending.length} pending {pending.length === 1 ? "request" : "requests"} · Review now</span>
+          <ArrowRight size={18} aria-hidden="true" />
+        </button>
+      )}
       {/* Admin statistics */}
 
       <Stats

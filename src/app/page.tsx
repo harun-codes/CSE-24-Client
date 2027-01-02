@@ -180,6 +180,20 @@ export default function Home() {
   const modal =
     useRef<HTMLDialogElement>(null);
 
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event: Event) => {
+      if (event.target instanceof Node && !menuButton.current?.closest("header")?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, [open]);
+
   const [slow, setSlow] = useState(false);
 
   useEffect(() => {
@@ -372,7 +386,8 @@ export default function Home() {
       <header
         className="sticky top-0 z-10 border-b border-[#e2e5f0] dark:border-[#34415e] bg-white dark:bg-[#172039]"
         onKeyDown={(e) => {
-          if (e.key === "Escape") {
+          if (e.key === "Escape" && open) {
+            menuButton.current?.focus();
             setOpen(false);
           }
         }}
@@ -384,7 +399,7 @@ export default function Home() {
           {brand}
 
           <div
-            className="flex items-center gap-[30px] text-[14px] font-semibold compact:hidden compact:data-[open=true]:grid compact:absolute compact:inset-x-0 compact:top-full compact:gap-5 compact:px-[6%] compact:py-6 compact:shadow-[0_14px_24px_#1112] compact:bg-white compact:dark:bg-[#172039]"
+            className="flex items-center gap-[30px] text-[14px] font-semibold compact:max-h-[75dvh] compact:overflow-y-auto compact:hidden compact:data-[open=true]:grid compact:absolute compact:inset-x-0 compact:top-full compact:gap-5 compact:px-[6%] compact:py-6 compact:shadow-[0_14px_24px_#1112] compact:bg-white compact:dark:bg-[#172039]"
             id="links"
             data-open={open}
           >
@@ -413,7 +428,7 @@ export default function Home() {
 
           <div className="flex items-center gap-5 font-semibold phone:gap-2.5">
             <button
-              className="cursor-pointer"
+              className="grid min-h-10 min-w-8 cursor-pointer place-items-center"
               aria-label="Toggle theme"
               aria-pressed={dark}
               onClick={() => {
@@ -459,7 +474,8 @@ export default function Home() {
 
             <button
               className="hidden cursor-pointer compact:flex"
-              aria-label="Menu"
+              ref={menuButton}
+              aria-label={open ? "Close menu" : "Menu"}
               aria-controls="links"
               aria-expanded={open}
               onClick={() => setOpen(!open)}
@@ -540,7 +556,7 @@ export default function Home() {
               <Search size={18} />
 
               <input
-                className="w-[220px] outline-none phone:w-full"
+                className="min-w-0 w-[220px] bg-transparent outline-none phone:w-full phone:text-base"
                 type="search"
                 aria-label="Search courses"
                 placeholder="Search by name or code"
@@ -554,7 +570,7 @@ export default function Home() {
 
           {/* Course Filters */}
 
-          <div className="mt-[18px] mb-[23px] flex items-center gap-1.5">
+          <div className="mt-[18px] mb-[23px] flex flex-wrap items-center gap-1.5">
             {[
               "All",
               "Theory",
@@ -579,6 +595,13 @@ export default function Home() {
             ))}
           </div>
 
+          {shown && courses?.length && (query.trim() || filter !== "All") ? (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span role="status">{shown.length} of {courses.length} courses</span>
+              {shown.length > 0 && <button className="min-h-10 rounded-xl px-3 font-semibold text-indigo-700 hover:bg-indigo-50 dark:text-indigo-200 dark:hover:bg-indigo-950"
+                onClick={() => {search(""); setFilter("All");}}>Clear filters</button>}
+            </div>
+          ) : null}
           {/* Loading and Error */}
 
           {failed ? (
@@ -597,22 +620,29 @@ export default function Home() {
               </button>
             </p>
           ) : !shown ? (
-            <p role="status">
+            <div role="status" className="space-y-4">
+              <div aria-hidden="true" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {[1,2,3,4].map(n => <div key={n} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 motion-safe:animate-pulse dark:border-slate-700 dark:bg-[#172039]">
+                  <div className="size-10 rounded-xl bg-indigo-100 dark:bg-indigo-900" />
+                  <div className="h-3 w-2/5 rounded bg-slate-200 dark:bg-slate-600" />
+                  <div className="h-4 w-4/5 rounded bg-slate-100 dark:bg-slate-700" />
+                </div>)}
+              </div>
               {slow ? "Connecting to StudyMate. The first visit may take about a minute." : "Loading courses…"}
-            </p>
+            </div>
           ) : !courses?.length ? (
-            <p>
+            <p role="status" className="rounded-2xl border border-dashed border-slate-400 p-6 text-center">
               No published courses yet.
             </p>
           ) : !shown.length ? (
             <button
-              className="cursor-pointer"
+              className="min-h-12 w-full rounded-xl bg-indigo-50 px-4 py-3 font-semibold text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200"
               onClick={() => {
                 search("");
                 setFilter("All");
               }}
             >
-              No results. Clear filters
+              No matching courses · Clear filters
             </button>
           ) : null}
 

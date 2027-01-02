@@ -623,7 +623,7 @@ export default function StudentOverview({
 
           <h1
             className="
-              mt-3 font-display
+              mt-3 wrap-anywhere font-display
               text-3xl font-extrabold
               tracking-tight
               sm:text-4xl
@@ -697,8 +697,21 @@ export default function StudentOverview({
           "
         />
       </section>
-<Card
-            title="Notice board"
+        {deadlines[0] && (
+          <button type="button" onClick={() => select(deadlines[0].tab)}
+            className="grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-2xl border border-indigo-200 sm:grid-cols-[auto_minmax(0,1fr)_auto] bg-indigo-50 p-4 text-left hover:border-indigo-400 dark:border-indigo-800 dark:bg-indigo-950">
+            <Clock3 size={21} aria-hidden="true" className="text-indigo-600 dark:text-indigo-300" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs font-semibold text-indigo-700 dark:text-indigo-200">
+                Next up · {deadlines[0].tab === "exams" ? "Exam" : "Assignment"}
+              </span>
+              <strong className="block wrap-anywhere">{deadlines[0].title}</strong>
+            </span>
+            <span className="col-start-2 text-sm font-semibold tabular-nums sm:col-start-3">{day(deadlines[0].at)} · {date(deadlines[0].at,{hour:"2-digit",minute:"2-digit"})} (Dhaka)</span>
+          </button>
+        )}
+        <Card
+          title="Notice board"
             icon={Megaphone}
             open={() =>
               select("notices")
@@ -906,7 +919,7 @@ export default function StudentOverview({
               onClick={open}
               className={
                 panel +
-                " grid grid-cols-[auto_1fr] " +
+                " grid grid-cols-[auto_minmax(0,1fr)] " +
                 "items-center gap-x-3 gap-y-2 " +
                 "text-left transition-colors " +
                 "hover:border-indigo-400"
@@ -989,7 +1002,7 @@ export default function StudentOverview({
                     rounded-xl bg-indigo-50
                     py-2 text-center
                     text-xs font-bold
-                    text-indigo-800
+                    text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200
                   "
                 >
                   {day(d.at)}

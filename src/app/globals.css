@@ -1,4 +1,4 @@
-/* Batch 20 */
+/* StudyMate */
 @import "tailwindcss";
 
 @custom-variant dark (&:where([data-dark="true"], [data-dark="true"] *));
@@ -15,7 +15,7 @@
   --font-sans: "Inter Variable", "Hind Siliguri", sans-serif;
   --font-display: "Plus Jakarta Sans Variable", sans-serif;
 
-  --animate-intro: intro 450ms ease-out;
+  --animate-intro: intro 220ms ease-out;
 
   @keyframes intro {
     from {
@@ -323,3 +323,26 @@ dialog:modal::backdrop {
   }
 }
 
+
+/* Batch 26: keep anchored sections below the sticky header. */
+#home main section[id] { scroll-margin-top: 5.5rem; }
+#home main { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+#home h1, #home h2, #sm-main h1, #sm-main h2 { text-wrap: balance; overflow-wrap: anywhere; }
+[data-dark=true] :is(input, textarea, select) { color-scheme: dark; }
+[data-dark=true] ::selection { background: #4338ca; color: white; }
+@media (max-width: 680px) {
+  #home nav[aria-label=Main] { width: 95%; gap: .375rem; }
+  #home button[aria-controls=links] { min-height: 40px; align-items:center; justify-content:center; min-width: 32px; }
+  #home nav[aria-label=Main] > div:last-child { gap: .25rem; }
+  [aria-label="Quick navigation"] button { padding-inline: 1px; }
+  [aria-label="Quick navigation"] button > span:last-child { overflow-wrap: anywhere; }
+  [aria-label="StudyMate AI"] textarea { font-size: 16px; }
+}
+@media (max-width: 370px) {
+  #home nav[aria-label=Main] > a:first-child { font-size: 16px; gap: 5px; }
+  #home nav[aria-label=Main] a[href="/account"] { padding-inline: 6px; }
+  #home main > section:first-child { background-image: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #home button, #sm-main button { transition-property: background-color,border-color,color,box-shadow,transform; transition-duration: 150ms; }
+}

@@ -340,6 +340,10 @@ export default function AdminAnalytics({
               true,
             );
 
+          if (!result || !Array.isArray(result.courses) || !Array.isArray(result.months) ||
+              !Array.isArray(result.top) || !result.totals || typeof result.totals !== "object") {
+            throw Error("Invalid insights response");
+          }
           if (live) {
             set(result);
           }
