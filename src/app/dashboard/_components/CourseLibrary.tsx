@@ -31,8 +31,6 @@ import CourseDetailsModal, {
 } from "./CourseDetailsModal";
 
 import SemesterLibrary, {
-  CourseProgress,
-  resourceStats,
   useSemesterResources,
 } from "./SemesterLibrary";
 
@@ -135,74 +133,14 @@ export default function CourseLibrary({
   const library =
     useSemesterResources(sid);
 
-  // ========================================
-  // SEMESTER READING STATISTICS
-  // ========================================
-
-  const semesterStats =
-    useMemo(
-      () =>
-        resourceStats(
-          library.items
-        ),
-
-      [library.items]
-    );
-
-  // ========================================
-  // GROUP RESOURCES BY COURSE
-  // ========================================
-
-  const {
-    resourcesByCourse,
-    counts,
-  } = useMemo(() => {
-    type Resource =
-      (typeof library.items)[number];
-
-    const resourcesByCourse =
-      new Map<
-        string,
-        Resource[]
-      >();
-
-    const counts =
-      new Map<
-        string,
-        number
-      >();
-
+  const counts = useMemo(() => {
+    const totals = new Map<string, number>();
     for (const item of library.items) {
-      const existing =
-        resourcesByCourse.get(
-          item.cid
-        );
-
-      if (existing) {
-        existing.push(item);
-      } else {
-        resourcesByCourse.set(
-          item.cid,
-          [item]
-        );
-      }
-
       if (item.kind === "pdf") {
-        counts.set(
-          item.cid,
-
-          (
-            counts.get(item.cid) ??
-            0
-          ) + 1
-        );
+        totals.set(item.cid, (totals.get(item.cid) ?? 0) + 1);
       }
     }
-
-    return {
-      resourcesByCourse,
-      counts,
-    };
+    return totals;
   }, [library.items]);
 
   // ========================================
@@ -342,66 +280,6 @@ export default function CourseLibrary({
   );
 
   // ========================================
-  // SEMESTER STATISTICS CARDS
-  // ========================================
-
-  const statistics = [
-    {
-      label: "Published PDFs",
-
-      value: semesterStats.total,
-
-      color:
-        "text-indigo-700 dark:text-indigo-300",
-    },
-
-    {
-      label: "Completed",
-
-      value: semesterStats.completed,
-
-      color:
-        "text-emerald-700 dark:text-emerald-300",
-    },
-
-    {
-      label: "Reading",
-
-      value: semesterStats.reading,
-
-      color:
-        "text-blue-700 dark:text-blue-300",
-    },
-
-    {
-      label: "External links",
-
-      value: semesterStats.links,
-
-      color:
-        "text-violet-700 dark:text-violet-300",
-    },
-
-    {
-      label: "Not started",
-
-      value: semesterStats.notStarted,
-
-      color:
-        "text-slate-700 dark:text-slate-200",
-    },
-
-    {
-      label: "Bookmarked",
-
-      value: semesterStats.saved,
-
-      color:
-        "text-amber-700 dark:text-amber-300",
-    },
-  ];
-
-  // ========================================
   // USER INTERFACE
   // ========================================
 
@@ -436,66 +314,8 @@ export default function CourseLibrary({
         </p>
       </div>
 
-      {/* ====================================
-          SEMESTER STATISTICS
-      ==================================== */}
-
       {library.loading ? (
-        <div
-          role="status"
-
-          className="
-            space-y-4 rounded-2xl
-            border border-slate-200
-            bg-white p-5
-            motion-safe:animate-pulse
-            dark:border-slate-700
-            dark:bg-slate-900
-          "
-        >
-          <span className="sr-only">
-            Loading semester statistics…
-          </span>
-
-          <div
-            className="
-              h-6 w-48 rounded-lg
-              bg-slate-200
-              dark:bg-slate-700
-            "
-          />
-
-          <div
-            className="
-              grid grid-cols-2
-              gap-3 sm:grid-cols-3
-              xl:grid-cols-6
-            "
-          >
-            {Array.from(
-              { length: 6 },
-              (_, index) => (
-                <div
-                  key={index}
-
-                  className="
-                    h-24 rounded-xl
-                    bg-slate-200
-                    dark:bg-slate-700
-                  "
-                />
-              )
-            )}
-          </div>
-
-          <div
-            className="
-              h-3 w-full rounded-full
-              bg-slate-200
-              dark:bg-slate-700
-            "
-          />
-        </div>
+        <p className={muted} role="status">Loading resources…</p>
       ) : library.error ? (
         <div
           role="alert"
@@ -534,140 +354,7 @@ export default function CourseLibrary({
             Retry
           </button>
         </div>
-      ) : (
-        <section
-          aria-label="Semester statistics"
-
-          className="
-            space-y-5 rounded-2xl
-            border border-indigo-100
-            bg-indigo-50/60 p-4
-            sm:p-5
-            dark:border-indigo-900
-            dark:bg-indigo-950/40
-          "
-        >
-          {/* STATISTICS HEADER */}
-
-          <div
-            className="
-              flex flex-wrap items-center
-              justify-between gap-3
-            "
-          >
-            <h3 className="text-lg font-bold">
-              Semester progress
-            </h3>
-
-            <button
-              type="button"
-
-              className={secondary}
-
-              onClick={library.refresh}
-            >
-              <RefreshCw size={17} />
-
-              Refresh
-            </button>
-          </div>
-
-          {/* STATISTICS GRID */}
-
-          <div
-            className="
-              grid grid-cols-2
-              gap-3 sm:grid-cols-3
-              xl:grid-cols-6
-            "
-          >
-            {statistics.map((item) => (
-              <div
-                key={item.label}
-
-                className="
-                  min-w-0 rounded-xl
-                  border border-indigo-100
-                  bg-white p-3
-                  sm:p-4
-                  dark:border-slate-700
-                  dark:bg-slate-900
-                "
-              >
-                <p className={muted}>
-                  {item.label}
-                </p>
-
-                <strong
-                  className={
-                    "mt-2 block text-2xl " +
-                    "font-bold tabular-nums " +
-                    item.color
-                  }
-                >
-                  {item.value}
-                </strong>
-              </div>
-            ))}
-          </div>
-
-          {/* OVERALL READING PROGRESS */}
-
-          <div>
-            <div
-              className="
-                mb-2 flex flex-wrap
-                items-center
-                justify-between gap-2
-              "
-            >
-              <strong className="text-sm">
-                Overall reading progress
-              </strong>
-
-              <strong
-                className="
-                  text-indigo-700
-                  tabular-nums
-                  dark:text-indigo-300
-                "
-              >
-                {semesterStats.total
-                  ? semesterStats.percent + "%"
-                  : "—"}
-              </strong>
-            </div>
-
-            <progress
-              aria-label="Semester reading progress"
-
-              max={100}
-
-              value={semesterStats.percent}
-
-              className="
-                block h-3 w-full
-                overflow-hidden
-                rounded-full
-                accent-indigo-600
-              "
-            />
-
-            <p
-              className={
-                "mt-2 " + muted
-              }
-            >
-              {semesterStats.total
-                ? semesterStats.completed +
-                  " of " +
-                  semesterStats.total +
-                  " PDFs completed."
-                : "No published PDFs available yet."}
-            </p>
-          </div>
-        </section>
-      )}
+      ) : null}
 
       {/* ====================================
           LIBRARY NAVIGATION
@@ -952,13 +639,6 @@ export default function CourseLibrary({
                   const count =
                     getPdfCount(id);
 
-                  const courseItems =
-                    id
-                      ? resourcesByCourse.get(
-                          id
-                        ) ?? []
-                      : [];
-
                   return (
                     <article
                       key={
@@ -1152,16 +832,6 @@ export default function CourseLibrary({
                             : count ?? "—"}
                         </span>
                       </div>
-
-                      {/* COURSE READING STATISTICS */}
-
-                      {!library.loading &&
-                        !library.error &&
-                        id && (
-                          <CourseProgress
-                            items={courseItems}
-                          />
-                        )}
 
                       {/* COURSE ACTIONS */}
 

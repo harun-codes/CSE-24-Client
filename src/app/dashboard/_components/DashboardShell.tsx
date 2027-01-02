@@ -699,6 +699,15 @@ if (!admin && site?.maintenance) {
         id="mobile-nav"
         ref={drawer}
         aria-label="Dashboard menu"
+        onClick={(event) => {
+          const dialog = event.currentTarget;
+          if (event.target !== dialog) return;
+          const { left, right, top, bottom } = dialog.getBoundingClientRect();
+          const { clientX: x, clientY: y } = event;
+          if (x < left || x >= right || y < top || y >= bottom) {
+            dialog.close();
+          }
+        }}
         className={
           panel +
           " m-0 h-dvh max-h-dvh w-72 max-w-[94vw]" +
