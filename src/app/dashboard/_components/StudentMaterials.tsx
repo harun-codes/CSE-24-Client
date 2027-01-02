@@ -285,6 +285,7 @@ function PdfQuickDownload({ file }: { file: Item }) {
 
 function List({
   folderView = false,
+  continueReading = false,
   items,
   history,
   save,
@@ -293,6 +294,7 @@ function List({
   empty,
 }: {
   folderView?: boolean;
+  continueReading?: boolean;
   items: Item[];
 
   history: Map<string, Reading>;
@@ -454,7 +456,7 @@ function List({
 
   return (
     <>
-      {!folderView && (
+      {!folderView && !continueReading && (
         <>
           {/* BATCH 22.3.1 — FULL TEXT SEARCH */}
 
@@ -668,7 +670,7 @@ function List({
     "
                 >
                   {materialTopics(f).map((tag) => {
-                    if (folderView) return <span key={normalizeTag(tag)} className={topicChip + topicNormal}>#{tag}</span>;
+                    if (folderView || continueReading) return <span key={normalizeTag(tag)} className={topicChip + topicNormal}>#{tag}</span>;
                     const selected = activeTags.includes(normalizeTag(tag));
 
                     return (
@@ -1161,6 +1163,7 @@ function Library({
       {tab !== "Browse" ? (
         <List
           key={tab}
+          continueReading={tab === "Continue reading"}
           {...props}
           items={tab === "Bookmarks" ? saved : recent}
           empty={

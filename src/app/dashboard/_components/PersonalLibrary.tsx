@@ -94,9 +94,6 @@ export default function PersonalLibrary({
   const [version, reload] =
     useState(0);
 
-  const [query, search] =
-    useState("");
-
   const [order, sort] =
     useState(
       notes ? "title" : "recent"
@@ -384,41 +381,10 @@ export default function PersonalLibrary({
   }
 
   // ========================================
-  // Search
-  // ========================================
-
-  const terms = query
-    .normalize("NFC")
-    .toLowerCase()
-    .trim()
-    .split(/\s+/);
-
-  const list = (rows ?? []).filter(
-    (x) => {
-      const text = [
-        x.title,
-
-        x.location,
-
-        x.note,
-
-        x.page,
-      ]
-        .join(" ")
-        .normalize("NFC")
-        .toLowerCase();
-
-      return terms.every(
-        (t) => text.includes(t)
-      );
-    }
-  );
-
-  // ========================================
   // Sorting
   // ========================================
 
-  list.sort((a, b) => {
+  const list = [...(rows ?? [])].sort((a, b) => {
     if (order === "title") {
       return (
         a.title.localeCompare(
@@ -568,7 +534,7 @@ export default function PersonalLibrary({
         </div>
       ) : (
         <>
-          {/* Search and Sorting */}
+          {/* Sorting */}
 
           <div
             className={
@@ -576,31 +542,6 @@ export default function PersonalLibrary({
               " flex flex-wrap items-center gap-3"
             }
           >
-            <input
-              type="search"
-
-              aria-label="Search"
-
-              className={
-                field +
-                " flex-[1_1_220px]"
-              }
-
-              placeholder={
-                notes
-                  ? "Search notes, PDFs, courses or pages"
-                  : "Search PDFs or courses"
-              }
-
-              disabled={!!editing}
-
-              value={query}
-
-              onChange={(e) =>
-                search(e.target.value)
-              }
-            />
-
             <select
               className={field}
 
@@ -710,13 +651,9 @@ export default function PersonalLibrary({
               )}
 
               <p>
-                {rows.length
-                  ? "No matches."
-
-                  : notes
-                    ? "No notes yet. Open a PDF and choose Pages & Notes."
-
-                    : "No reading history yet."}
+                {notes
+                  ? "No notes yet. Open a PDF and choose Pages & Notes."
+                  : "No reading history yet."}
               </p>
             </div>
           )}

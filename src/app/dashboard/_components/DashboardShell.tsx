@@ -309,6 +309,8 @@ export default function DashboardShell({
       "assignments",
     ],
     [admin ? "Manage exams" : "Exams", GraduationCap, "exams"],
+    [admin ? "Question bank" : "Previous questions", BookOpen, "question-bank"],
+    ["Routine & Calendar", CalendarDays, "routine-calendar"],
   ];
   if (!admin) {
     study.push(
@@ -319,10 +321,6 @@ export default function DashboardShell({
       ["Reading history", History, "history"],
     );
   }
-  study.push(
-    [admin ? "Question bank" : "Previous questions", BookOpen, "question-bank"],
-    ["Routine & Calendar", CalendarDays, "routine-calendar"],
-  );
   // ========================================
   // SIDEBAR SECTIONS
   // ========================================
