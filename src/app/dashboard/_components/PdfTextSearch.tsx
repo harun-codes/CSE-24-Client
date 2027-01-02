@@ -56,7 +56,7 @@ function clean(text: string) {
 // AUTHENTICATED PDF LOADING
 // ==========================================
 
-async function read(
+export async function read(
   file: FileRow,
   signal: AbortSignal,
 ) {

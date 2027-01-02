@@ -8,6 +8,8 @@ import {
   FileText,
   Bookmark,
   Eye,
+  Download,
+  LoaderCircle,
   ChevronRight,
 } from "lucide-react";
 
@@ -18,7 +20,7 @@ import { Picker, type StudyTerm } from "./Folders";
 import { StudyNav, type View } from "./DashboardShell";
 
 import StudentPdfViewer from "./StudentPdfViewer";
-import PdfTextSearch from "./PdfTextSearch";
+import PdfTextSearch, { read as readPdfBytes } from "./PdfTextSearch";
 import FolderBrowser from "./FolderBrowser";
 
 // ==========================================
@@ -230,7 +232,59 @@ const topicNormal =
 // PDF List
 // ==========================================
 
+function PdfQuickDownload({ file }: { file: Item }) {
+  const task = useRef<AbortController | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => () => task.current?.abort(), []);
+
+  async function download() {
+    if (task.current) return;
+    const controller = new AbortController();
+    task.current = controller;
+    setLoading(true);
+    setFailed(false);
+    try {
+      if (!file.bytes) throw Error("Empty PDF");
+      const data = await readPdfBytes(file, controller.signal);
+      controller.signal.throwIfAborted();
+      const url = URL.createObjectURL(new Blob([data], { type: "application/pdf" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.title.replace(/\.pdf$/i, "") + ".pdf";
+      document.body.append(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+      void api("/study/reading/download", { id: file._id }, true).catch(() => {});
+    } catch {
+      if (!controller.signal.aborted) setFailed(true);
+    } finally {
+      task.current = null;
+      if (!controller.signal.aborted) setLoading(false);
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 disabled:opacity-60 dark:bg-indigo-950 dark:text-indigo-300"
+        title="Download PDF"
+        aria-label={(loading ? "Downloading " : "Download ") + file.title}
+        disabled={loading}
+        onClick={download}
+      >
+        {loading ? <LoaderCircle size={20} className="animate-spin" /> : <Download size={20} />}
+      </button>
+      {failed && <span className="order-last basis-full text-sm text-red-600 dark:text-red-300" role="alert">Download failed. Please retry.</span>}
+    </>
+  );
+}
+
 function List({
+  folderView = false,
   items,
   history,
   save,
@@ -238,6 +292,7 @@ function List({
   busy,
   empty,
 }: {
+  folderView?: boolean;
   items: Item[];
 
   history: Map<string, Reading>;
@@ -399,181 +454,186 @@ function List({
 
   return (
     <>
-      {/* BATCH 22.3.1 — FULL TEXT SEARCH */}
+      {!folderView && (
+        <>
+          {/* BATCH 22.3.1 — FULL TEXT SEARCH */}
 
-      <PdfTextSearch
-        key={results.map((file) => file._id).join(",")}
-        files={results}
-        open={open}
-      />
-      {/* Search Panel */}
+          <PdfTextSearch
+            key={results.map((file) => file._id).join(",")}
+            files={results}
+            open={open}
+          />
+          {/* Search Panel */}
 
-      <div className={box}>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="min-w-0 font-semibold sm:col-span-2">
-            Search PDFs
-            <input
-              type="search"
-              className={field}
-              placeholder="Search by PDF title or topic..."
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-          </label>
+          <div className={box}>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="min-w-0 font-semibold sm:col-span-2">
+                Search PDFs
+                <input
+                  type="search"
+                  className={field}
+                  placeholder="Search by PDF title or topic..."
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+              </label>
 
-          <label className="min-w-0 font-semibold">
-            Sort by
-            <select
-              className={field}
-              value={order}
-              onChange={(e) => sort(e.target.value)}
-            >
-              <option value="new">Newest first</option>
-
-              <option value="old">Oldest first</option>
-
-              <option value="az">Name A-Z</option>
-
-              <option value="za">Name Z-A</option>
-
-              <option value="big">Largest first</option>
-
-              <option value="tiny">Smallest first</option>
-            </select>
-          </label>
-
-          <label className="min-w-0 font-semibold">
-            File size
-            <select
-              className={field}
-              value={group}
-              onChange={(e) => filter(e.target.value)}
-            >
-              <option value="all">All sizes</option>
-
-              <option value="small">Under 1 MB</option>
-
-              <option value="medium">1 to under 10 MB</option>
-
-              <option value="large">10 MB or more</option>
-            </select>
-          </label>
-        </div>
-
-        {/* ======================================
-    TOPIC TAG FILTERS
-====================================== */}
-
-        {availableTags.length > 0 && (
-          <section
-            aria-label="Filter by topic"
-            className="
-      mt-5 border-t
-      border-slate-200 pt-4
-      dark:border-slate-700
-    "
-          >
-            <div
-              className="
-        flex flex-wrap
-        items-center
-        justify-between gap-2
-      "
-            >
-              <h3 className="font-bold">Topics ({availableTags.length})</h3>
-
-              {activeTags.length > 0 && (
-                <button
-                  type="button"
-                  className={link}
-                  onClick={() => selectTags([])}
+              <label className="min-w-0 font-semibold">
+                Sort by
+                <select
+                  className={field}
+                  value={order}
+                  onChange={(e) => sort(e.target.value)}
                 >
-                  Clear topics ({activeTags.length})
-                </button>
-              )}
+                  <option value="new">Newest first</option>
+
+                  <option value="old">Oldest first</option>
+
+                  <option value="az">Name A-Z</option>
+
+                  <option value="za">Name Z-A</option>
+
+                  <option value="big">Largest first</option>
+
+                  <option value="tiny">Smallest first</option>
+                </select>
+              </label>
+
+              <label className="min-w-0 font-semibold">
+                File size
+                <select
+                  className={field}
+                  value={group}
+                  onChange={(e) => filter(e.target.value)}
+                >
+                  <option value="all">All sizes</option>
+
+                  <option value="small">Under 1 MB</option>
+
+                  <option value="medium">1 to under 10 MB</option>
+
+                  <option value="large">10 MB or more</option>
+                </select>
+              </label>
             </div>
 
-            <div
-              className="
-        mt-3 flex flex-wrap gap-2
-      "
-            >
-              {/* ALL TOPICS */}
+            {/* ======================================
+        TOPIC TAG FILTERS
+    ====================================== */}
+
+            {availableTags.length > 0 && (
+              <section
+                aria-label="Filter by topic"
+                className="
+          mt-5 border-t
+          border-slate-200 pt-4
+          dark:border-slate-700
+        "
+              >
+                <div
+                  className="
+            flex flex-wrap
+            items-center
+            justify-between gap-2
+          "
+                >
+                  <h3 className="font-bold">Topics ({availableTags.length})</h3>
+
+                  {activeTags.length > 0 && (
+                    <button
+                      type="button"
+                      className={link}
+                      onClick={() => selectTags([])}
+                    >
+                      Clear topics ({activeTags.length})
+                    </button>
+                  )}
+                </div>
+
+                <div
+                  className="
+            mt-3 flex flex-wrap gap-2
+          "
+                >
+                  {/* ALL TOPICS */}
+
+                  <button
+                    type="button"
+                    aria-pressed={activeTags.length === 0}
+                    className={
+                      topicChip +
+                      (activeTags.length === 0 ? topicActive : topicNormal)
+                    }
+                    onClick={() => selectTags([])}
+                  >
+                    All topics
+                  </button>
+
+                  {/* INDIVIDUAL TOPICS */}
+
+                  {availableTags.map(([key, label]) => {
+                    const selected = activeTags.includes(key);
+
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={selected}
+                        className={
+                          topicChip + (selected ? topicActive : topicNormal)
+                        }
+                        onClick={() => toggleTag(label)}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {activeTags.length > 1 && (
+                  <p
+                    className="
+              mt-3 text-xs
+              text-slate-500
+              dark:text-slate-400
+            "
+                  >
+                    Showing PDFs that match all selected topics.
+                  </p>
+                )}
+              </section>
+            )}
+
+            <div className="mt-3 flex flex-wrap items-center justify-between">
+              <strong aria-live="polite">
+                Published PDFs ({results.length} of {items.length})
+              </strong>
 
               <button
                 type="button"
-                aria-pressed={activeTags.length === 0}
-                className={
-                  topicChip +
-                  (activeTags.length === 0 ? topicActive : topicNormal)
-                }
-                onClick={() => selectTags([])}
+                className={link}
+                onClick={() => {
+                  search("");
+
+                  sort("new");
+
+                  filter("all");
+
+                  selectTags([]);
+                }}
               >
-                All topics
+                Reset
               </button>
-
-              {/* INDIVIDUAL TOPICS */}
-
-              {availableTags.map(([key, label]) => {
-                const selected = activeTags.includes(key);
-
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={selected}
-                    className={
-                      topicChip + (selected ? topicActive : topicNormal)
-                    }
-                    onClick={() => toggleTag(label)}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
             </div>
+          </div>
 
-            {activeTags.length > 1 && (
-              <p
-                className="
-          mt-3 text-xs
-          text-slate-500
-          dark:text-slate-400
-        "
-              >
-                Showing PDFs that match all selected topics.
-              </p>
-            )}
-          </section>
-        )}
+          {!results.length && (
+            <p className={box}>
+              No matching PDFs. Try another title or reset the filters.
+            </p>
+          )}
 
-        <div className="mt-3 flex flex-wrap items-center justify-between">
-          <strong aria-live="polite">
-            Published PDFs ({results.length} of {items.length})
-          </strong>
-
-          <button
-            type="button"
-            className={link}
-            onClick={() => {
-              search("");
-
-              sort("new");
-
-              filter("all");
-
-              selectTags([]);
-            }}
-          >
-            Reset
-          </button>
-        </div>
-      </div>
-
-      {!results.length && (
-        <p className={box}>
-          No matching PDFs. Try another title or reset the filters.
-        </p>
+        </>
       )}
 
       {/* PDF Cards */}
@@ -608,6 +668,7 @@ function List({
     "
                 >
                   {materialTopics(f).map((tag) => {
+                    if (folderView) return <span key={normalizeTag(tag)} className={topicChip + topicNormal}>#{tag}</span>;
                     const selected = activeTags.includes(normalizeTag(tag));
 
                     return (
@@ -669,7 +730,7 @@ function List({
 
             {/* PDF Actions */}
 
-            <div className="flex items-center gap-2">
+            <div className={folderView ? "flex flex-wrap items-center gap-2" : "flex items-center gap-2"}>
               <button
                 type="button"
                 className={
@@ -688,6 +749,8 @@ function List({
               >
                 <Bookmark size={21} fill={saved ? "currentColor" : "none"} />
               </button>
+
+              {folderView && <PdfQuickDownload file={f} />}
 
               <button
                 type="button"
@@ -1268,6 +1331,7 @@ function Library({
                   {(files) => (
                     <List
                       {...props}
+                      folderView
                       empty="No published PDFs in this folder."
                       items={files.map((file) => ({
                         ...file,
