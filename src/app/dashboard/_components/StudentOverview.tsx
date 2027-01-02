@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   useContext,
   useEffect,
@@ -13,6 +14,7 @@ import {
   GraduationCap,
   Bookmark,
   CalendarDays,
+  ArrowLeft,
   ArrowUpRight,
   Clock3,
   Megaphone,
@@ -574,6 +576,17 @@ export default function StudentOverview({
         [&_button:focus-visible]:outline-offset-2
       "
     >
+      <Link
+        href="/"
+        className="mb-3 inline-flex min-h-11 items-center gap-2 rounded-xl
+          bg-indigo-50 px-4 text-sm font-semibold text-indigo-800
+          hover:bg-indigo-100 focus-visible:outline-2 focus-visible:outline-offset-2
+          dark:bg-indigo-400/15 dark:text-indigo-200 dark:hover:bg-indigo-400/25"
+      >
+        <ArrowLeft size={18} aria-hidden="true" />
+        Back to Home
+      </Link>
+
       {/* ==================================
           01. WELCOME BANNER
       ================================== */}
